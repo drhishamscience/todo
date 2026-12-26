@@ -434,16 +434,35 @@
   function seedKnown(list){
     (list || []).forEach(function(m){ if (m && m.id) knownMsgIds.add(idStr(m.id)); });
   }
+  // ---------- Android app notifications (no-op in a normal browser) ----------
+  // The APK exposes window.AndroidNotify; a browser tab never has it, so this
+  // block does nothing there.
+  function androidNotify(fresh){
+    if (!window.AndroidNotify || typeof window.AndroidNotify.show !== "function") return;
+    try {
+      if (!fresh.length) return;
+      // already reading the chat on screen: the message is visible, no need to buzz
+      if (document.visibilityState === "visible" && chatDialog.open) return;
+      var last = fresh[fresh.length - 1];
+      var who = last.senderName || "حد";
+      var title = fresh.length > 1 ? (fresh.length + " رسائل جديدة") : who;
+      var body = fresh.length > 1 ? (who + ": " + (last.text || "")) : (last.text || "");
+      window.AndroidNotify.show(title, body, muted ? "1" : "0");
+    } catch(e){}
+  }
   function noteMessages(list){
-    var fresh = false;
+    var fresh = [];
     (list || []).forEach(function(m){
       if (!m || !m.id) return;
       var id = idStr(m.id);
       if (knownMsgIds.has(id)) return;
       knownMsgIds.add(id);
-      if (me && m.senderId !== me.id) fresh = true;
+      if (me && m.senderId !== me.id) fresh.push(m);
     });
-    if (fresh) playPing();
+    if (fresh.length){
+      playPing();
+      androidNotify(fresh);
+    }
   }
   function updateSoundBtn(){
     if (!$sound) return;
