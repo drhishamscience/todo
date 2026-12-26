@@ -114,6 +114,7 @@
   .picker-import{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--brand)}
   .picker-import:focus-within{outline:2px solid var(--brand);outline-offset:4px}
   button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .picker-sub label{display:none}
 </style>
 </head>
 <body>
@@ -325,9 +326,12 @@
   }
   function renderPicker(){
     if (!mine()) return;
-    var own = taskTitles(), local = studied(), q = norm(search.value);
-    var items = LECTURES.filter(function(t){return (showAll.checked || !local.has(t)) && norm(t).includes(q);});
-    document.getElementById("lectureResult").textContent = items.length ? items.length + " محاضرة" : "مفيش محاضرات مطابقة.";
+    var person = mine(), own = taskTitles(), local = studied(), q = norm(search.value);
+    var completed = new Set(Array.from(local).map(norm));
+    ((person && person.tasks) || []).forEach(function(task){ if (task.done) completed.add(norm(task.title)); });
+    var remaining = LECTURES.filter(function(t){ return !completed.has(norm(t)); });
+    var items = remaining.filter(function(t){ return norm(t).includes(q); });
+    document.getElementById("lectureResult").textContent = remaining.length === 0 ? "خلصت كل المحاضرات" : items.length ? items.length + " محاضرة" : "مفيش محاضرات مطابقة.";
     lectureList.innerHTML = items.map(function(t){
       var added = own.has(norm(t)), done = local.has(t), lock = added || done;
       var id = LECTURES.indexOf(t);
