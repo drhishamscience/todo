@@ -114,7 +114,6 @@
   .picker-import{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--brand)}
   .picker-import:focus-within{outline:2px solid var(--brand);outline-offset:4px}
   button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  .picker-sub label{display:none}
 </style>
 </head>
 <body>
@@ -128,7 +127,7 @@
 <dialog id="lecturePicker" aria-labelledby="pickerTitle">
   <div class="picker-head"><h2 id="pickerTitle">إضافة مهمة</h2><button id="pickerClose" aria-label="اقفل الاختيار">✕</button></div>
   <form id="manualForm" class="add"><input id="newTask" aria-label="اسم المهمة" placeholder="اكتب مهمة بنفسك" maxlength="140" enterkeyhint="done"><button>إضافة</button></form>
-  <div class="picker-head picker-sub"><h3>اختار محاضرة</h3><label><input type="checkbox" id="lectureAll"> اعرض الكل</label></div>
+  <div class="picker-head picker-sub"><h3>اختار محاضرة</h3></div>
   <input id="lectureSearch" type="search" placeholder="ابحث باسم المحاضرة" aria-label="ابحث باسم المحاضرة" autocomplete="off">
   <p id="lectureResult" aria-live="polite"></p>
   <ul id="lectureList" aria-label="المحاضرات"></ul>
@@ -309,7 +308,6 @@
 
   var picker = document.getElementById("lecturePicker");
   var search = document.getElementById("lectureSearch");
-  var showAll = document.getElementById("lectureAll");
   var lectureList = document.getElementById("lectureList");
   var manual = document.getElementById("newTask");
   var importStatus = document.getElementById("lectureImportStatus");
@@ -353,7 +351,6 @@
   }
   document.getElementById("pickerClose").addEventListener("click",function(){picker.close();});
   search.addEventListener("input",renderPicker);
-  showAll.addEventListener("change",renderPicker);
   document.getElementById("manualForm").addEventListener("submit",function(e){
     e.preventDefault();
     if (addTask(manual.value.trim(),false)) manual.value = "";
@@ -386,7 +383,7 @@
 
   function wire(){
     document.getElementById("addBtn").addEventListener("click", function(){
-      showAll.checked = false; search.value = ""; importStatus.textContent = "";
+       search.value = ""; importStatus.textContent = "";
       renderPicker(); picker.showModal(); search.focus();
     });
 
