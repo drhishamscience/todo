@@ -26,6 +26,26 @@
     border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer
   }
   .who[hidden]{display:none}
+  .header-actions{display:flex;align-items:center;gap:7px}
+  #chatBtn{position:relative;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--brand-soft);color:var(--brand);cursor:pointer}
+  #chatBtn[hidden]{display:none}
+  #chatBtn svg{width:21px;height:21px}
+  #chatBadge{position:absolute;top:-4px;inset-inline-start:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#d93025;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+  #chatDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;max-height:90dvh;padding:16px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink);box-shadow:0 10px 55px #0b2a3c45}
+  #chatDialog::backdrop{background:#12202b80}
+  @media(min-width:601px){#chatDialog{inset:0;margin:auto;border-radius:20px}}
+  #chatMessages{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:9px;max-height:min(48dvh,440px);overflow:auto;overscroll-behavior:contain}
+  #chatMessages li{max-width:92%;align-self:flex-start}
+  #chatMessages li.mine{align-self:flex-end}
+  .chat-meta{display:flex;align-items:center;gap:7px;margin:0 4px 3px;color:var(--muted);font-size:11px}
+  .chat-bubble{padding:9px 11px;border-radius:14px;background:#f1f5f7;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+  #chatMessages li.mine .chat-bubble{background:var(--brand-soft)}
+  .chat-note{margin:5px 0;color:var(--muted);font-size:11px}
+  #chatForm{display:flex;align-items:center;gap:7px;margin-top:8px}
+  #chatInput{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit;color:var(--ink)}
+  #chatSend{min-height:42px;border:0;border-radius:10px;padding:8px 13px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  #chatSend:disabled{opacity:.55;cursor:default}
+  .chat-empty{padding:20px 8px;text-align:center;color:var(--muted);font-size:13px}
   .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,40,60,.06),0 6px 18px rgba(16,40,60,.05);margin-bottom:12px}
   .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.2px}
   .add{display:flex;gap:8px;margin-bottom:6px}
@@ -104,7 +124,9 @@
   #lectureResult,.picker-foot,#lectureImportStatus{font-size:12px;color:var(--muted);margin:5px 0}
   #lectureList{list-style:none;margin:0;padding:0;max-height:min(40dvh,380px);overflow:auto;overscroll-behavior:contain}
   #lectureList li{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:51px;border-bottom:1px solid var(--line);padding:4px 0}
+  #lectureList .lecture-label{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
   #lectureList bdi{overflow-wrap:anywhere;font-size:14px}
+  #lectureList .lecture-subject{font-size:11px;line-height:1.2;color:var(--muted)}
   .lecture-controls{display:flex;align-items:center;gap:4px;flex:none}
   .lecture-controls button{border:0;border-radius:9px;padding:8px 7px;min-height:36px;background:var(--brand-soft);color:var(--brand);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .lecture-controls button:disabled{background:#f1f3f6;color:#46535d;cursor:default}
@@ -120,7 +142,13 @@
 
 <header>
   <h1>قايمة المهام</h1>
-  <button class="who" id="whoBtn" hidden></button>
+  <div class="header-actions">
+    <button class="who" id="whoBtn" hidden></button>
+    <button id="chatBtn" type="button" aria-label="الرسايل" title="الرسايل" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
+      <span id="chatBadge" hidden></span>
+    </button>
+  </div>
 </header>
 
 <div id="app"></div>
@@ -135,6 +163,15 @@
   <label class="picker-import">استيراد حالة المذاكرة من ملف خاص <input id="lectureImport" type="file" accept=".json,application/json"></label>
   <p id="lectureImportStatus" role="status"></p>
 </dialog>
+<dialog id="chatDialog" aria-labelledby="chatTitle">
+  <div class="picker-head"><h2 id="chatTitle">الرسايل</h2><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
+  <ol id="chatMessages" role="log" aria-live="polite" aria-relevant="additions text"></ol>
+  <p class="chat-note">الرسائل بتظهر لكل اللي عندهم لينك القايمة؛ ما تكتبش بيانات خاصة.</p>
+  <form id="chatForm">
+    <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة" enterkeyhint="send">
+    <button id="chatSend" type="submit" disabled>إرسال</button>
+  </form>
+</dialog>
 <div class="status" id="status"></div>
 
 <script>
@@ -148,6 +185,7 @@
   var POLL_MS = 20000;
 
   var LECTURES = ["Liver 2", "Arterial supply of the GIT", "Venous drainage of the GIT", "Anterior abdominal wall 1", "Peritoneum 1", "Peritoneum 2", "Development of the foregut", "Development of the midgut and hindgut", "Histology of small and large intestine", "Liver and gall bladder", "Continence and Defecation", "Pancreas", "Energy Balance", "BMR & Factors Affecting", "Regulation of Food Intake", "Nutritional Aspects of Obesity & Starvation", "Metabolic Aspects of Exercise", "Glycogen metabolism and Gluconeogenesis", "Lipolysis and fatty acid oxidation", "Fatty acid synthesis and lipogenesis", "Ketone body metabolism", "Cholesterol metabolism", "General protein metabolism", "Amino acid metabolism", "Metabolic interrelation between carbohydrate, lipid and protein metabolism and metabolic integration in the fed state, fasting state and starvation", "Nucleotide metabolism", "Water soluble vitamins", "Fat-soluble vitamins", "Minerals", "Fasciola, Heterophyes, & Hymenolepis", "Viral infection of GIT", "Antiemetic drugs", "Inflammatory bowel diseases", "Acute and chronic Hepatitis", "Macronutrients and the health of populations", "Micronutrients and the health of populations", "Intestinal obstruction", "Small intestine", "Anterior abdominal wall 2", "Intestinal Absorption", "Liver and Biliary system", "Regulation of Temperature", "Diabetes mellitus: Biochemical changes and laboratory diagnosis", "Ancylostoma & Strongyloides", "Hepatointestinal schistosomes", "Bacterial infection of GIT 1", "Bacterial infection of GIT 2", "Viral infections of the liver", "Treatment of peptic ulcer", "GIT neoplasia", "Liver cirrhosis & Hepatocellular carcinoma", "Oral cavity 2", "Oral cavity (lip & tongue)", "Salivary glands and exocrine pancreas", "Large Intestine - Motility & Secretion", "Ascaris, Enterobius, & Trichuris", "Giardia, Cryptosporidium, & Entamoeba", "Bacterial infection of GIT 3", "Drugs increasing GIT motility", "Drugs for diarrhea", "Malabsorption & pancreatic diseases"];
+  var LECTURE_SUBJECTS = {"Liver 2":"Anatomy","Arterial supply of the GIT":"Anatomy","Venous drainage of the GIT":"Anatomy","Anterior abdominal wall 1":"Anatomy","Peritoneum 1":"Anatomy","Peritoneum 2":"Anatomy","Development of the foregut":"Anatomy","Development of the midgut and hindgut":"Anatomy","Histology of small and large intestine":"Histology","Liver and gall bladder":"Histology","Continence and Defecation":"Physiology","Pancreas":"Physiology","Energy Balance":"Physiology","BMR & Factors Affecting":"Physiology","Regulation of Food Intake":"Physiology","Nutritional Aspects of Obesity & Starvation":"Physiology","Metabolic Aspects of Exercise":"Physiology","Glycogen metabolism and Gluconeogenesis":"Biochemistry","Lipolysis and fatty acid oxidation":"Biochemistry","Fatty acid synthesis and lipogenesis":"Biochemistry","Ketone body metabolism":"Biochemistry","Cholesterol metabolism":"Biochemistry","General protein metabolism":"Biochemistry","Amino acid metabolism":"Biochemistry","Metabolic interrelation between carbohydrate, lipid and protein metabolism and metabolic integration in the fed state, fasting state and starvation":"Biochemistry","Nucleotide metabolism":"Biochemistry","Water soluble vitamins":"Biochemistry","Fat-soluble vitamins":"Biochemistry","Minerals":"Biochemistry","Fasciola, Heterophyes, & Hymenolepis":"Parasitology","Viral infection of GIT":"Microbiology","Antiemetic drugs":"Pharmacology","Inflammatory bowel diseases":"Pathology","Acute and chronic Hepatitis":"Pathology","Macronutrients and the health of populations":"Community","Micronutrients and the health of populations":"Community","Intestinal obstruction":"SDL","Small intestine":"Anatomy","Anterior abdominal wall 2":"Anatomy","Intestinal Absorption":"Physiology","Liver and Biliary system":"Physiology","Regulation of Temperature":"Physiology","Diabetes mellitus: Biochemical changes and laboratory diagnosis":"Biochemistry","Ancylostoma & Strongyloides":"Parasitology","Hepatointestinal schistosomes":"Parasitology","Bacterial infection of GIT 1":"Microbiology","Bacterial infection of GIT 2":"Microbiology","Viral infections of the liver":"Microbiology","Treatment of peptic ulcer":"Pharmacology","GIT neoplasia":"Pathology","Liver cirrhosis & Hepatocellular carcinoma":"Pathology","Oral cavity 2":"Anatomy","Oral cavity (lip & tongue)":"Histology","Salivary glands and exocrine pancreas":"Histology","Large Intestine - Motility & Secretion":"Physiology","Ascaris, Enterobius, & Trichuris":"Parasitology","Giardia, Cryptosporidium, & Entamoeba":"Parasitology","Bacterial infection of GIT 3":"Microbiology","Drugs increasing GIT motility":"Pharmacology","Drugs for diarrhea":"Pharmacology","Malabsorption & pancreatic diseases":"Pathology"};
   var LS_STUDIED = "todo_lecture_marks_v1:";
 
   var state = { v: 1, people: {} };
@@ -157,6 +195,14 @@
   var $app = document.getElementById("app");
   var $status = document.getElementById("status");
   var $who = document.getElementById("whoBtn");
+  var $chat = document.getElementById("chatBtn");
+  var $chatBadge = document.getElementById("chatBadge");
+  var chatDialog = document.getElementById("chatDialog");
+  var chatMessagesEl = document.getElementById("chatMessages");
+  var chatForm = document.getElementById("chatForm");
+  var chatInput = document.getElementById("chatInput");
+  var chatSend = document.getElementById("chatSend");
+  var chatSending = false;
 
   function esc(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -200,6 +246,7 @@
 
   function renderGate(){
     $who.hidden = true;
+    $chat.hidden = true;
     $app.innerHTML =
       '<div class="card gate">' +
         '<h2>اسمك إيه؟</h2>' +
@@ -236,6 +283,7 @@
 
     $who.hidden = false;
     $who.textContent = my.name + " • تغيير";
+    $chat.hidden = false;
     $who.onclick = function(){
       var n = prompt("اسمك:", my.name);
       if (n && n.trim()){
@@ -303,6 +351,8 @@
 
     $app.innerHTML = html;
     wire();
+    updateChatBadge();
+    if (chatDialog.open) renderChat();
     if (picker.open) renderPicker();
   }
 
@@ -333,7 +383,7 @@
     lectureList.innerHTML = items.map(function(t){
       var added = own.has(norm(t)), done = local.has(t), lock = added || done;
       var id = LECTURES.indexOf(t);
-      return '<li><bdi dir="auto">'+esc(t)+'</bdi><div class="lecture-controls">'+
+      return '<li><span class="lecture-label"><bdi dir="auto">'+esc(t)+'</bdi>'+(LECTURE_SUBJECTS[t] ? '<small class="lecture-subject" dir="ltr">'+esc(LECTURE_SUBJECTS[t])+'</small>' : '')+'</span><div class="lecture-controls">'+
         '<button type="button" data-lecture="'+id+'"'+(lock?' disabled':'')+' aria-label="'+esc((added?'مضافة: ':done?'مذاكرة: ':'إضافة: ')+t)+'">'+(added?'اتضافت':done?'خلصت':'+ إضافة')+'</button>'+
         '<button type="button" class="study-mark" data-study="'+id+'" aria-label="'+esc((done?'إلغاء علامة المذاكرة: ':'علّم كمذاكرة: ')+t)+'">'+(done?'إلغاء العلامة':'ذاكرتها')+'</button></div></li>';
     }).join("");
@@ -437,6 +487,108 @@
       }
     });
   }
+
+
+  // ---------- shared messages ----------
+
+  function getChatMessages(){
+    var chat = state.chat;
+    return chat && Array.isArray(chat.messages) ? chat.messages.filter(function(m){ return m && m.id; }) : [];
+  }
+  function orderedChatMessages(){
+    return getChatMessages().slice().sort(function(a,b){
+      return (Number(a.ts)||0) - (Number(b.ts)||0) || String(a.id).localeCompare(String(b.id));
+    });
+  }
+  function chatSeenKey(){ return "todo_chat_seen_v1:" + (me ? me.id : ""); }
+  function getLastSeenMessage(){
+    try { return localStorage.getItem(chatSeenKey()) || ""; } catch(e){ return ""; }
+  }
+  function markChatSeen(messages){
+    if (!messages.length) return;
+    try { localStorage.setItem(chatSeenKey(), String(messages[messages.length-1].id)); } catch(e){}
+  }
+  function updateChatBadge(){
+    if (!me || !state.people[me.id]) return;
+    var messages = orderedChatMessages(), seen = getLastSeenMessage();
+    var index = seen ? messages.findIndex(function(m){ return String(m.id) === seen; }) : -1;
+    var unread = messages.slice(index + 1).filter(function(m){ return m.senderId !== me.id; }).length;
+    $chatBadge.textContent = unread > 99 ? "99+" : String(unread);
+    $chatBadge.hidden = unread === 0;
+  }
+  function renderChat(forceBottom){
+    if (!chatDialog.open) return;
+    var nearBottom = forceBottom || chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight < 40;
+    var messages = orderedChatMessages();
+    if (!messages.length){
+      chatMessagesEl.innerHTML = '<li class="chat-empty">لسه مفيش رسايل.</li>';
+    } else {
+      chatMessagesEl.innerHTML = messages.map(function(m){
+        var mine = m.senderId === me.id;
+        var stamp = Number(m.ts) || Date.now();
+        var time = new Date(stamp).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"});
+        return '<li class="'+(mine?'mine':'')+'"><div class="chat-meta"><b>'+esc(m.senderName || "")+'</b><time>'+esc(time)+'</time></div><div class="chat-bubble" dir="auto">'+esc(m.text || "")+'</div></li>';
+      }).join("");
+    }
+    markChatSeen(messages);
+    updateChatBadge();
+    if (nearBottom) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+  }
+  function sendChatMessage(text){
+    var person = mine();
+    if (!person || !text || chatSending) return;
+    var message = {id:uid(), senderId:me.id, senderName:person.name, text:text, ts:Date.now()};
+    var attempt = 0;
+    chatSending = true;
+    chatSend.disabled = true;
+    setStatus("بتتبعت…");
+    function fail(){
+      chatSending = false;
+      chatSend.disabled = !chatInput.value.trim();
+      setStatus("مش قادر أبعت الرسالة دلوقتي — جرّب تاني", true);
+    }
+    function step(){
+      attempt++;
+      loadBin().then(function(fresh){
+        fresh.chat = fresh.chat && typeof fresh.chat === "object" ? fresh.chat : {};
+        fresh.chat.messages = Array.isArray(fresh.chat.messages) ? fresh.chat.messages : [];
+        if (!fresh.chat.messages.some(function(m){ return m && m.id === message.id; })) fresh.chat.messages.push(message);
+        fresh.t = Date.now();
+        return putBin(fresh);
+      }).then(function(){ return loadBin(); }).then(function(check){
+        var list = check.chat && Array.isArray(check.chat.messages) ? check.chat.messages : [];
+        if (list.some(function(m){ return m && m.id === message.id; })){
+          state = check;
+          lastSig = JSON.stringify(check);
+          chatInput.value = "";
+          chatSending = false;
+          chatSend.disabled = true;
+          render();
+          setStatus("اتبعت ✓");
+          setTimeout(function(){ if (!chatSending) setStatus(""); }, 1800);
+        } else if (attempt < 3){
+          setTimeout(step, 250 + Math.floor(Math.random() * 400));
+        } else fail();
+      }).catch(function(){
+        if (attempt < 3) setTimeout(step, 700);
+        else fail();
+      });
+    }
+    step();
+  }
+  $chat.addEventListener("click", function(){
+    chatDialog.showModal();
+    renderChat(true);
+    chatInput.focus();
+  });
+  document.getElementById("chatClose").addEventListener("click", function(){ chatDialog.close(); });
+  chatDialog.addEventListener("click", function(e){ if (e.target === chatDialog) chatDialog.close(); });
+  chatInput.addEventListener("input", function(){ chatSend.disabled = !chatInput.value.trim() || chatSending; });
+  chatForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = chatInput.value.trim().slice(0, 500);
+    if (text) sendChatMessage(text);
+  });
 
   // ---------- saving ----------
 
