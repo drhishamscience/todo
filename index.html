@@ -147,6 +147,18 @@
   #soundBtn[hidden]{display:none}
   .t-meta{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;letter-spacing:.2px}
   li.done .t-title{text-decoration:line-through}
+
+  /* شريط تنبيه تحديث الـAPK — جوه التطبيق بس */
+  #updateBar{
+    position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:8px;
+    margin:-4px 0 12px; padding:9px 11px; border-radius:13px;
+    background:var(--brand); color:#fff; font-size:13px; font-weight:700;
+    box-shadow:0 6px 18px rgba(15,118,110,.28);
+  }
+  #updateBar[hidden]{display:none}
+  #updateText{flex:1;min-width:0}
+  #updateGo{border:0;border-radius:9px;background:#fff;color:var(--brand);font:inherit;font-weight:800;padding:7px 12px;cursor:pointer}
+  #updateClose{border:0;background:transparent;color:#ffffffc9;font:inherit;font-size:15px;line-height:1;padding:6px 3px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -162,6 +174,12 @@
     </button>
   </div>
 </header>
+
+<div id="updateBar" hidden>
+  <span id="updateText">فيه تحديث جديد — اضغط للتنزيل</span>
+  <button id="updateGo" type="button">تنزيل</button>
+  <button id="updateClose" type="button" aria-label="إخفاء تنبيه التحديث" title="إخفاء">✕</button>
+</div>
 
 <div id="app"></div>
 <dialog id="lecturePicker" aria-labelledby="pickerTitle">
@@ -1030,6 +1048,71 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
   });
 }
+</script>
+<script>
+/* تنبيه تحديث الـAPK — بيظهر جوه التطبيق بس، ومش بيرجع تاني لو المستخدم قفله لنفس النسخة */
+(function(){
+  "use strict";
+  var bridge = window.AndroidNotify;
+  if (!bridge) return;                        // في المتصفح العادي: مفيش شريط خالص
+  var LS_SKIP = "todo_update_skip_v1";
+  var bar = document.getElementById("updateBar");
+  var textEl = document.getElementById("updateText");
+  var goBtn = document.getElementById("updateGo");
+  var closeBtn = document.getElementById("updateClose");
+  if (!bar || !textEl || !goBtn || !closeBtn) return;
+
+  function myVersion(){
+    try {
+      if (typeof bridge.getVersionCode === "function"){
+        var v = parseInt(bridge.getVersionCode(), 10);
+        if (v > 0) return v;
+      }
+    } catch(e){}
+    var m = /[?&]appv=(\d+)/.exec(location.search);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  var current = myVersion();
+  if (!current) return;                       // نسخة التطبيق مش معروفة: ما نخمّنش
+
+  var latest = 0, apkUrl = "";
+
+  function readSkip(){ try { return parseInt(localStorage.getItem(LS_SKIP), 10) || 0; } catch(e){ return 0; } }
+  function writeSkip(v){ try { localStorage.setItem(LS_SKIP, String(v)); } catch(e){} }
+
+  function show(info){
+    latest = parseInt(info && info.versionCode, 10) || 0;
+    if (!latest || latest <= current){ bar.hidden = true; return; }
+    if (readSkip() === latest) return;         // قفله لنفس النسخة دي
+    apkUrl = new URL(info.apk || "todo-app.apk", location.href).href;
+    textEl.textContent = "فيه تحديث جديد — اضغط للتنزيل";
+    if (info.versionName) bar.title = "نسخة " + info.versionName;
+    bar.hidden = false;
+  }
+
+  function check(){
+    fetch("app-version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(info){ if (info) show(info); })
+      .catch(function(){});
+  }
+
+  function openApk(){
+    if (!apkUrl) return;
+    try {
+      if (typeof bridge.openExternal === "function"){ bridge.openExternal(apkUrl); return; }
+    } catch(e){}
+    try { window.open(apkUrl, "_blank"); } catch(e){ location.href = apkUrl; }
+  }
+
+  goBtn.addEventListener("click", openApk);
+  closeBtn.addEventListener("click", function(){
+    if (latest) writeSkip(latest);
+    bar.hidden = true;
+  });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) check(); });
+  check();
+})();
 </script>
 </body>
 </html>

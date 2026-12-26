@@ -1,7 +1,7 @@
 /* قايمة المهام — service worker
    بيخزن هيكل الصفحة (index.html + الأيقونات) عشان تفتح من غير نت.
    بيانات المهام والرسايل بتيجي من الشبكة دايمًا — مش بتتخزن هنا. */
-const CACHE = 'todo-shell-v3';
+const CACHE = 'todo-shell-v4';
 const SHELL = [
   './',
   './index.html',
