@@ -245,6 +245,26 @@
     return d;
   }
 
+  function normalizedPersonName(name){
+    return String(name || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+
+  function findExistingPerson(name, people, removed){
+    var target = normalizedPersonName(name);
+    if (!target) return null;
+    var gone = new Set((Array.isArray(removed) ? removed : []).map(function(id){ return String(id); }));
+    var matches = Object.keys(people || {}).map(function(id){
+      return { id: id, person: people[id] };
+    }).filter(function(item){
+      return item.person && !gone.has(String(item.id)) && normalizedPersonName(item.person.name) === target;
+    }).sort(function(a, b){
+      var aJoined = Number(a.person.joined) || Number.MAX_SAFE_INTEGER;
+      var bJoined = Number(b.person.joined) || Number.MAX_SAFE_INTEGER;
+      return aJoined - bJoined || String(a.id).localeCompare(String(b.id));
+    });
+    return matches[0] || null;
+  }
+
   function loadBin(){
     return fetch(API + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
       if (r.status === 404) return { v: 1, people: {}, chat: { messages: [] }, removed: [] };
@@ -473,6 +493,13 @@
     function submit(){
       var n = (inp.value || "").trim().slice(0, 24);
       if (!n){ inp.focus(); return; }
+      var existing = findExistingPerson(n, state.people, state.removed);
+      if (existing){
+        me = { id: existing.id, name: existing.person.name };
+        try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
+        render();
+        return;
+      }
       me = { id: uid(), name: n };
       try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
       var now = Date.now();
