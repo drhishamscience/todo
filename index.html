@@ -306,7 +306,7 @@
   var KEY = "ep7U2nSHJt8Ol0k3Igl_WiuEJiEAHocy";
   var API = "https://jsonstorage.com/" + BIN;
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
-  var PUSH_URL = "https://script.google.com/macros/s/AKfycby2w1pEnL9MyeMhSWz0KjnAaHnRJggfF_FvpRETd0DPdMyzxInbSDDI31i4ArIv_tOfpA/exec";
+  var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
@@ -598,8 +598,14 @@
       if (document.visibilityState === "visible" && chatDialog.open) return;
       var last = fresh[fresh.length - 1];
       var who = last.senderName || "حد";
-      var title = fresh.length > 1 ? (fresh.length + " رسائل جديدة") : who;
-      var body = fresh.length > 1 ? (who + ": " + (last.text || "")) : (last.text || "");
+      var title, body;
+      if (lockRecord()){                 // الشات مقفول: من غير اسم ولا نص
+        title = fresh.length > 1 ? (fresh.length + " رسائل جديدة") : "رسالة جديدة";
+        body = "افتح التطبيق عشان تشوف الرسالة";
+      } else {
+        title = fresh.length > 1 ? (fresh.length + " رسائل جديدة") : who;
+        body = fresh.length > 1 ? (who + ": " + (last.text || "")) : (last.text || "");
+      }
       window.AndroidNotify.show(title, body, muted ? "1" : "0");
     } catch(e){}
   }
@@ -1278,6 +1284,7 @@
     if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تقدر تعمل قفل جديد من الإعدادات. تكمل؟")) return;
     dropLockRecord();
     chatUnlocked = true;
+    syncPushLock();
     showChatBody();
     renderChat(true);
     setStatus("اتشال القفل — تقدر تعمل واحد جديد من الإعدادات");
@@ -1314,6 +1321,7 @@
       rec.h = h;
       saveLockRecord(rec);
       chatUnlocked = false;          // هيطلبه أول ما يفتح الشات
+      syncPushLock();
       refreshSettings();
       setStatus("قفل الشات اتفعّل ✓");
       setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
@@ -1328,6 +1336,7 @@
       if (h !== rec.h){ setErr("الباسورد غلط"); try { $setPwOff.select(); } catch(e){} return; }
       dropLockRecord();
       chatUnlocked = true;
+      syncPushLock();
       refreshSettings();
       setStatus("قفل الشات اتوقف");
       setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
@@ -1337,6 +1346,7 @@
     if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تكمل؟")) return;
     dropLockRecord();
     chatUnlocked = true;
+    syncPushLock();
     refreshSettings();
     setStatus("اتشال القفل");
     setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
@@ -1527,11 +1537,31 @@
     if (cur && cur.t === token) return;
     writeDoc(function(doc){
       if (!doc.push || typeof doc.push !== "object" || Array.isArray(doc.push)) doc.push = {};
-      doc.push[me.id] = { t: token, ts: nowMs(), n: (mine() && mine().name) || me.name || "" };
+      doc.push[me.id] = { t: token, ts: nowMs(), n: (mine() && mine().name) || me.name || "", lock: !!lockRecord() };
       return doc;
     }, function(check){
       var p = check.push && check.push[me.id];
       return !!(p && p.t === token);
+    }, function(check){ state = adopt(check); lastSig = JSON.stringify(state); }, function(){});
+  }
+
+  // بيعلّم خدمة الإرسال إن الجهاز ده مقفول، فتبعت إشعار من غير نص
+  function syncPushLock(){
+    if (!me || isRemoved(me.id)) return;
+    var cur = state.push && state.push[me.id];
+    if (!cur || !cur.t) return;
+    var want = !!lockRecord();
+    if (!!cur.lock === want) return;
+    writeDoc(function(doc){
+      if (!doc.push || typeof doc.push !== "object" || Array.isArray(doc.push)) doc.push = {};
+      var e = doc.push[me.id];
+      if (!e || !e.t) return doc;
+      e.lock = want;
+      e.ts = nowMs();
+      return doc;
+    }, function(check){
+      var p = check.push && check.push[me.id];
+      return !!(p && !!p.lock === want);
     }, function(check){ state = adopt(check); lastSig = JSON.stringify(state); }, function(){});
   }
 
@@ -1595,6 +1625,7 @@
       }
       render();
       grabToken();
+      syncPushLock();
       beatPresence();
       if (backfillMine()) save();
     }).catch(function(){
