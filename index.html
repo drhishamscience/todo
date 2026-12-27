@@ -74,6 +74,39 @@
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8d4dd;margin-inline-end:5px;vertical-align:1px}
   .dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e26}
   .presence{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:1px}
+  /* --- قفل الشات --- */
+  #chatLock{padding:6px 2px 12px}
+  #chatLock[hidden]{display:none}
+  #chatLock .lock-title{font-size:17px;font-weight:800;margin:6px 0 4px;color:var(--ink)}
+  #chatLock .lock-sub{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+  #chatLock input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:12px;font:inherit;font-size:16px;color:var(--ink);margin-bottom:9px;text-align:center;letter-spacing:2px}
+  #chatLock input:focus{border-color:var(--brand);outline:none}
+  #chatLock button{width:100%;border:0;border-radius:11px;background:var(--brand);color:#fff;font:inherit;font-weight:800;padding:12px;cursor:pointer}
+  #chatLock .lock-link{background:transparent;color:var(--brand);font-weight:700;font-size:13px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+  #chatLock .lock-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+  #chatLock .lock-err{color:#b42318;font-size:13px;min-height:18px;margin:4px 0 0;font-weight:700}
+  #settingsDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;max-height:90dvh;padding:16px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink);box-shadow:0 10px 55px #0b2a3c45}
+  #settingsDialog::backdrop{background:#12202b80}
+  @media(min-width:601px){#settingsDialog{inset:0;margin:auto;border-radius:20px}}
+  #setBtn{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:19px;line-height:1;padding:0;cursor:pointer}
+  #setBtn[hidden]{display:none}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .set-label b{font-size:15px}
+  .set-label small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .switch{position:relative;display:inline-block;width:48px;height:28px;flex:none}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .switch .slider{position:absolute;inset:0;background:#d3dde5;border-radius:999px;transition:background .2s;cursor:pointer}
+  .switch .slider::before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;inset-inline-start:3px;transition:transform .2s}
+  .switch input:checked + .slider{background:var(--brand)}
+  .switch input:checked + .slider::before{transform:translateX(-20px)}
+  #lockSetup,#lockOffAsk{padding-top:12px}
+  #lockSetup input,#lockOffAsk input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:12px;font:inherit;font-size:16px;color:var(--ink);margin-bottom:9px;text-align:center;letter-spacing:2px}
+  #lockSetup input:focus,#lockOffAsk input:focus{border-color:var(--brand);outline:none}
+  #lockSetup button,#lockOffAsk button{width:100%;border:0;border-radius:11px;background:var(--brand);color:#fff;font:inherit;font-weight:800;padding:12px;cursor:pointer}
+  #lockOffAsk .lock-link{background:transparent;color:var(--brand);font-weight:700;font-size:13px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+  #settingsDialog .lock-err{color:#b42318;font-size:13px;min-height:18px;margin:6px 0 0;font-weight:700}
+  #settingsDialog .lock-note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+  #settingsDialog .lock-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.6}
   .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,40,60,.06),0 6px 18px rgba(16,40,60,.05);margin-bottom:12px}
   .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.2px}
   .add{display:flex;gap:8px;margin-bottom:6px}
@@ -187,6 +220,7 @@
 <header>
   <h1>قايمة المهام</h1>
   <div class="header-actions">
+    <button id="setBtn" type="button" aria-label="الإعدادات" title="الإعدادات" hidden>⚙</button>
     <button id="soundBtn" type="button" aria-label="صوت الإشعارات" title="صوت الإشعارات" hidden>🔔</button>
     <button class="who" id="whoBtn" hidden></button>
     <button id="chatBtn" type="button" aria-label="الرسايل" title="الرسايل" hidden>
@@ -216,6 +250,15 @@
 </dialog>
 <dialog id="chatDialog" aria-labelledby="chatTitle">
   <div class="picker-head"><h2 id="chatTitle">الرسايل</h2><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
+  <div id="chatLock" class="lock" hidden>
+    <p class="lock-title">الشات مقفول</p>
+    <p class="lock-sub">اكتب باسورد الشات عشان تكمل.</p>
+    <input id="lockPw" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد" aria-label="باسورد الشات">
+    <button type="button" id="lockGo">دخول</button>
+    <button type="button" id="lockForgot" class="lock-link">نسيت الباسورد؟</button>
+    <p class="lock-err" id="lockErr" role="alert"></p>
+  </div>
+  <div id="chatBody">
   <p class="chat-online" id="chatOnline"></p>
   <ol id="chatMessages" role="log" aria-live="polite" aria-relevant="additions text"></ol>
   <p class="chat-note">الرسائل بتظهر لكل اللي عندهم لينك القايمة؛ ما تكتبش بيانات خاصة.</p>
@@ -227,6 +270,31 @@
     <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة" enterkeyhint="send">
     <button id="chatSend" type="submit" disabled>إرسال</button>
   </form>
+  </div>
+</dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات">✕</button></div>
+  <div class="set-row">
+    <div class="set-label">
+      <b>قفل الشات</b>
+      <small>يطلب باسورد كل مرة تفتح التطبيق وتدخل الشات.</small>
+    </div>
+    <label class="switch"><input type="checkbox" id="lockToggle"><span class="slider"></span></label>
+  </div>
+  <div id="lockSetup" hidden>
+    <p class="lock-sub">اكتب باسورد ٤ خانات أو أكتر، وأكّده.</p>
+    <input id="setPw1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد">
+    <input id="setPw2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="أكّد الباسورد" aria-label="تأكيد الباسورد">
+    <button type="button" id="setPwSave">حفظ الباسورد</button>
+  </div>
+  <div id="lockOffAsk" hidden>
+    <p class="lock-sub">اكتب الباسورد الحالي عشان توقف القفل.</p>
+    <input id="setPwOff" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد الحالي" aria-label="الباسورد الحالي">
+    <button type="button" id="setPwOffGo">إيقاف القفل</button>
+    <button type="button" id="setPwForgot" class="lock-link">نسيت الباسورد؟ (يمسح القفل من الجهاز)</button>
+  </div>
+  <p class="lock-err" id="setErr" role="alert"></p>
+  <p class="lock-note">القفل على الجهاز ده بس، ومش بيشفّر الرسايل نفسها.</p>
 </dialog>
 <div class="status" id="status"></div>
 
@@ -642,6 +710,7 @@
   function renderGate(){
     $who.hidden = true;
     $chat.hidden = true;
+    if ($setBtn) $setBtn.hidden = true;
     if ($sound) $sound.hidden = true;
     $app.innerHTML =
       '<div class="card gate">' +
@@ -689,6 +758,7 @@
     $who.hidden = false;
     $who.textContent = my.name + " • تغيير";
     $chat.hidden = false;
+    if ($setBtn) $setBtn.hidden = false;
     $who.onclick = function(){
       var n = prompt("اسمك:", my.name);
       if (n && n.trim()){
@@ -983,7 +1053,7 @@
     replyBar.hidden = false;
   }
   function renderChat(forceBottom){
-    if (!chatDialog.open) return;
+    if (!chatDialog.open || !$chatBody || $chatBody.hidden) return;
     renderChatOnline();
     renderReplyBar();
     var nearBottom = forceBottom || chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight < 40;
@@ -1101,6 +1171,207 @@
     renderReplyBar();
     try { chatInput.focus(); } catch(e){}
   });
+
+  // ---------- قفل الشات (اختياري من الإعدادات) ----------
+  // الباسورد بيتخزن hash + salt في المتصفح بس (مش في الصفحة ولا في الريبو).
+  // القفل على الجهاز ده، ومش بيشفّر الرسايل نفسها.
+  var LS_LOCK = "todo_chat_lock_v1";
+  var chatUnlocked = false;
+  var $chatBody = document.getElementById("chatBody");
+  var $chatLock = document.getElementById("chatLock");
+  var $lockPw = document.getElementById("lockPw");
+  var $lockErr = document.getElementById("lockErr");
+  var $chatTitle = document.getElementById("chatTitle");
+  var $setBtn = document.getElementById("setBtn");
+  var settingsDialog = document.getElementById("settingsDialog");
+  var $lockToggle = document.getElementById("lockToggle");
+  var $lockSetup = document.getElementById("lockSetup");
+  var $lockOffAsk = document.getElementById("lockOffAsk");
+  var $setPw1 = document.getElementById("setPw1");
+  var $setPw2 = document.getElementById("setPw2");
+  var $setPwOff = document.getElementById("setPwOff");
+  var $setErr = document.getElementById("setErr");
+
+  function lockRecord(){
+    try { var r = JSON.parse(localStorage.getItem(LS_LOCK)); return (r && r.h && r.s) ? r : null; } catch(e){ return null; }
+  }
+  function saveLockRecord(rec){ try { localStorage.setItem(LS_LOCK, JSON.stringify(rec)); } catch(e){} }
+  function dropLockRecord(){ try { localStorage.removeItem(LS_LOCK); } catch(e){} }
+  function randomSalt(){
+    try {
+      var a = new Uint8Array(16);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+      else for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+      return Array.prototype.map.call(a, function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    } catch(e){ return String(Math.random()).slice(2) + Date.now().toString(16); }
+  }
+  // بديل بسيط لو المتصفح مش مسامح بـ crypto.subtle (الموقع https فغالبًا مش محتاجينه)
+  function weakHash(str){
+    var h1 = 0x811c9dc5, h2 = 0x1000193;
+    for (var r = 0; r < 3000; r++){
+      for (var i = 0; i < str.length; i++){
+        h1 = ((h1 ^ str.charCodeAt(i)) * 16777619) >>> 0;
+        h2 = (((h2 << 5) - h2 + str.charCodeAt(i) + r) | 0) >>> 0;
+      }
+    }
+    return ("00000000" + h1.toString(16)).slice(-8) + ("00000000" + h2.toString(16)).slice(-8);
+  }
+  function hashPassword(pw, rec){
+    var text = String(rec.s) + ":" + String(pw);
+    try {
+      if (window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder){
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+          return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+        }).catch(function(){ return weakHash(text); });
+      }
+    } catch(e){}
+    return Promise.resolve(weakHash(text));
+  }
+  function lockErr(msg){ if ($lockErr) $lockErr.textContent = msg || ""; }
+  function setErr(msg){ if ($setErr) $setErr.textContent = msg || ""; }
+
+  function showLockPanel(){
+    if ($chatBody) $chatBody.hidden = true;
+    if ($chatLock) $chatLock.hidden = false;
+    if ($chatTitle) $chatTitle.textContent = "الرسايل (مقفول)";
+    lockErr("");
+  }
+  function showChatBody(){
+    if ($chatLock) $chatLock.hidden = true;
+    if ($chatBody) $chatBody.hidden = false;
+    if ($chatTitle) $chatTitle.textContent = "الرسايل";
+    lockErr("");
+  }
+  function openChatGuarded(){
+    var rec = lockRecord();
+    if (rec && !chatUnlocked){
+      showLockPanel();
+      if (!chatDialog.open) chatDialog.showModal();
+      try { $lockPw.value = ""; } catch(e){}
+      setTimeout(function(){ try { $lockPw.focus(); } catch(e){} }, 150);
+      return;
+    }
+    showChatBody();
+    if (!chatDialog.open) chatDialog.showModal();
+    renderChat(true);
+    try { chatInput.focus(); } catch(e){}
+  }
+  function tryUnlock(){
+    var rec = lockRecord();
+    if (!rec){ showChatBody(); renderChat(true); return; }
+    var pw = ($lockPw.value || "").trim();
+    if (!pw){ lockErr("اكتب الباسورد"); return; }
+    hashPassword(pw, rec).then(function(h){
+      if (h === rec.h){
+        chatUnlocked = true;
+        try { $lockPw.value = ""; } catch(e){}
+        showChatBody();
+        renderChat(true);
+        try { chatInput.focus(); } catch(e){}
+      } else {
+        lockErr("الباسورد غلط");
+        try { $lockPw.select(); } catch(e){}
+      }
+    });
+  }
+  function forgotLock(){
+    if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تقدر تعمل قفل جديد من الإعدادات. تكمل؟")) return;
+    dropLockRecord();
+    chatUnlocked = true;
+    showChatBody();
+    renderChat(true);
+    setStatus("اتشال القفل — تقدر تعمل واحد جديد من الإعدادات");
+    setTimeout(function(){ if (!saving && !chatSending) setStatus(""); }, 4000);
+  }
+  function lockNow(){
+    if (!lockRecord()) return;
+    chatUnlocked = false;
+    try { if (chatDialog.open) chatDialog.close(); } catch(e){}
+    try { $lockPw.value = ""; } catch(e){}
+    replyToId = "";
+  }
+
+  // ---------- نافذة الإعدادات ----------
+  function refreshSettings(){
+    var on = !!lockRecord();
+    if ($lockToggle) $lockToggle.checked = on;
+    if ($lockSetup) $lockSetup.hidden = true;
+    if ($lockOffAsk) $lockOffAsk.hidden = true;
+    setErr("");
+    try { $setPw1.value = ""; $setPw2.value = ""; $setPwOff.value = ""; } catch(e){}
+  }
+  function openSettings(){
+    if (!me || !state.people[me.id]) return;
+    refreshSettings();
+    try { settingsDialog.showModal(); } catch(e){}
+  }
+  function saveNewLock(){
+    var p1 = ($setPw1.value || "").trim(), p2 = ($setPw2.value || "").trim();
+    if (p1.length < 4){ setErr("الباسورد لازم ٤ خانات على الأقل"); return; }
+    if (p1 !== p2){ setErr("الباسوردين مش زي بعض"); return; }
+    var rec = { s: randomSalt(), alg: "sha256", t: nowMs() };
+    hashPassword(p1, rec).then(function(h){
+      rec.h = h;
+      saveLockRecord(rec);
+      chatUnlocked = false;          // هيطلبه أول ما يفتح الشات
+      refreshSettings();
+      setStatus("قفل الشات اتفعّل ✓");
+      setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+    });
+  }
+  function turnOffLock(){
+    var rec = lockRecord();
+    if (!rec){ refreshSettings(); return; }
+    var pw = ($setPwOff.value || "").trim();
+    if (!pw){ setErr("اكتب الباسورد الحالي"); return; }
+    hashPassword(pw, rec).then(function(h){
+      if (h !== rec.h){ setErr("الباسورد غلط"); try { $setPwOff.select(); } catch(e){} return; }
+      dropLockRecord();
+      chatUnlocked = true;
+      refreshSettings();
+      setStatus("قفل الشات اتوقف");
+      setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+    });
+  }
+  function forgotFromSettings(){
+    if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تكمل؟")) return;
+    dropLockRecord();
+    chatUnlocked = true;
+    refreshSettings();
+    setStatus("اتشال القفل");
+    setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+  }
+  if ($setBtn) $setBtn.addEventListener("click", openSettings);
+  document.getElementById("settingsClose").addEventListener("click", function(){ try { settingsDialog.close(); } catch(e){} });
+  settingsDialog.addEventListener("click", function(e){ if (e.target === settingsDialog){ try { settingsDialog.close(); } catch(err){} } });
+  $lockToggle.addEventListener("change", function(){
+    var has = !!lockRecord();
+    setErr("");
+    if ($lockToggle.checked && !has){
+      $lockSetup.hidden = false;
+      $lockOffAsk.hidden = true;
+      try { $setPw1.focus(); } catch(e){}
+      return;
+    }
+    if (!$lockToggle.checked && has){
+      $lockOffAsk.hidden = false;
+      $lockSetup.hidden = true;
+      try { $setPwOff.focus(); } catch(e){}
+      return;
+    }
+    $lockSetup.hidden = true;
+    $lockOffAsk.hidden = true;
+    $lockToggle.checked = has;
+  });
+  document.getElementById("lockGo").addEventListener("click", tryUnlock);
+  document.getElementById("lockForgot").addEventListener("click", forgotLock);
+  document.getElementById("setPwSave").addEventListener("click", saveNewLock);
+  document.getElementById("setPwOffGo").addEventListener("click", turnOffLock);
+  document.getElementById("setPwForgot").addEventListener("click", forgotFromSettings);
+  $lockPw.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(); } });
+  $setPw2.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); saveNewLock(); } });
+  $setPwOff.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); turnOffLock(); } });
+  window.addEventListener("pagehide", function(){ chatUnlocked = false; });
   function sendChatMessage(text){
     var person = mine();
     if (!person || !text || chatSending || isRemoved(me.id)) return;
@@ -1143,11 +1414,7 @@
       setStatus("مش قادر أبعت الرسالة دلوقتي — جرّب تاني", true);
     });
   }
-  $chat.addEventListener("click", function(){
-    chatDialog.showModal();
-    renderChat(true);
-    chatInput.focus();
-  });
+  $chat.addEventListener("click", function(){ openChatGuarded(); });
   document.getElementById("chatClose").addEventListener("click", function(){ chatDialog.close(); });
   chatDialog.addEventListener("click", function(e){ if (e.target === chatDialog) chatDialog.close(); });
   chatInput.addEventListener("input", function(){ chatSend.disabled = !chatInput.value.trim() || chatSending; });
@@ -1232,6 +1499,9 @@
         save();
         return;
       }
+      // لو نبضتنا اتغطت بكتابة حد تاني، بنبعت تاني في أقرب لفة
+      var mineP = raw.presence && raw.presence[me.id];
+      if (!mineP || (nowMs() - Number(mineP.ts)) > 25000) beatPresence();
       var del = deletedSet();
       var remoteMsgIds = new Set(raw.chat.messages.map(function(m){ return idStr(m.id); }));
       var lostMsg = cachedChat().some(function(m){ return m && m.id && !remoteMsgIds.has(idStr(m.id)); });
@@ -1336,6 +1606,7 @@
     scheduleBeat();
     document.addEventListener("visibilitychange", function(){
       if (!document.hidden) { refresh(); grabToken(); beatPresence(); }
+      else { lockNow(); }
       schedulePoll();
     });
   }
