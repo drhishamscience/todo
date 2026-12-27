@@ -251,11 +251,27 @@
 <dialog id="chatDialog" aria-labelledby="chatTitle">
   <div class="picker-head"><h2 id="chatTitle">الرسايل</h2><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
   <div id="chatLock" class="lock" hidden>
-    <p class="lock-title">الشات مقفول</p>
-    <p class="lock-sub">اكتب باسورد الشات عشان تكمل.</p>
-    <input id="lockPw" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد" aria-label="باسورد الشات">
-    <button type="button" id="lockGo">دخول</button>
-    <button type="button" id="lockForgot" class="lock-link">نسيت الباسورد؟</button>
+    <div id="lockEnter">
+      <p class="lock-title">الشات مقفول</p>
+      <p class="lock-sub">اكتب باسورد الشات عشان تكمل.</p>
+      <input id="lockPw" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد" aria-label="باسورد الشات">
+      <button type="button" id="lockGo">دخول</button>
+      <button type="button" id="lockForgot" class="lock-link">نسيت الباسورد؟</button>
+    </div>
+    <div id="lockRecover" hidden>
+      <p class="lock-title">استرجاع القفل</p>
+      <p class="lock-sub">اكتب كود الاسترجاع اللي حددته وقت تفعيل القفل.</p>
+      <input id="lockRecCode" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="كود الاسترجاع" aria-label="كود الاسترجاع">
+      <button type="button" id="lockRecGo">تحقق</button>
+      <button type="button" id="lockRecBack" class="lock-link">رجوع</button>
+    </div>
+    <div id="lockReset" hidden>
+      <p class="lock-title">باسورد جديد</p>
+      <p class="lock-sub">حدد باسورد جديد للشات.</p>
+      <input id="lockNewPw1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد">
+      <input id="lockNewPw2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="أكّد الباسورد" aria-label="تأكيد الباسورد">
+      <button type="button" id="lockNewSave">حفظ وفتح الشات</button>
+    </div>
     <p class="lock-err" id="lockErr" role="alert"></p>
   </div>
   <div id="chatBody">
@@ -282,16 +298,32 @@
     <label class="switch"><input type="checkbox" id="lockToggle"><span class="slider"></span></label>
   </div>
   <div id="lockSetup" hidden>
-    <p class="lock-sub">اكتب باسورد ٤ خانات أو أكتر، وأكّده.</p>
-    <input id="setPw1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد">
+    <p class="lock-sub">باسورد ٤ خانات أو أكتر، وكود استرجاع تستخدمه لو نسيت الباسورد.</p>
+    <input id="setPw1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="الباسورد" aria-label="الباسورد">
     <input id="setPw2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="32" placeholder="أكّد الباسورد" aria-label="تأكيد الباسورد">
-    <button type="button" id="setPwSave">حفظ الباسورد</button>
+    <input id="setRec1" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="كود الاسترجاع" aria-label="كود الاسترجاع">
+    <input id="setRec2" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="أكّد كود الاسترجاع" aria-label="تأكيد كود الاسترجاع">
+    <button type="button" id="setPwSave">حفظ وتفعيل القفل</button>
   </div>
   <div id="lockOffAsk" hidden>
-    <p class="lock-sub">اكتب الباسورد الحالي عشان توقف القفل.</p>
-    <input id="setPwOff" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد الحالي" aria-label="الباسورد الحالي">
-    <button type="button" id="setPwOffGo">إيقاف القفل</button>
-    <button type="button" id="setPwForgot" class="lock-link">نسيت الباسورد؟ (يمسح القفل من الجهاز)</button>
+    <div id="offPwBlock">
+      <p class="lock-sub">اكتب الباسورد الحالي عشان توقف القفل.</p>
+      <input id="setPwOff" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد الحالي" aria-label="الباسورد الحالي">
+      <button type="button" id="setPwOffGo">إيقاف القفل</button>
+      <button type="button" id="setPwForgot" class="lock-link">نسيت الباسورد؟ استخدم كود الاسترجاع</button>
+    </div>
+    <div id="offRecBlock" hidden>
+      <p class="lock-sub">اكتب كود الاسترجاع عشان توقف القفل.</p>
+      <input id="setRecOff" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="كود الاسترجاع" aria-label="كود الاسترجاع">
+      <button type="button" id="setRecOffGo">تحقق وإيقاف القفل</button>
+      <button type="button" id="setRecBack" class="lock-link">رجوع</button>
+    </div>
+  </div>
+  <div id="lockAddRec" hidden>
+    <p class="lock-sub">القفل ده مش متسجل عليه كود استرجاع. اكتب الباسورد وحدد كود استرجاع.</p>
+    <input id="addRecPw" type="password" inputmode="numeric" autocomplete="current-password" maxlength="32" placeholder="الباسورد الحالي" aria-label="الباسورد الحالي">
+    <input id="addRecCode" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="كود الاسترجاع الجديد" aria-label="كود الاسترجاع الجديد">
+    <button type="button" id="addRecSave">حفظ كود الاسترجاع</button>
   </div>
   <p class="lock-err" id="setErr" role="alert"></p>
   <p class="lock-note">القفل على الجهاز ده بس، ومش بيشفّر الرسايل نفسها.</p>
@@ -308,6 +340,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
+  var BUILD = "2026-12-27T23:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1179,13 +1212,20 @@
   });
 
   // ---------- قفل الشات (اختياري من الإعدادات) ----------
-  // الباسورد بيتخزن hash + salt في المتصفح بس (مش في الصفحة ولا في الريبو).
+  // الباسورد وكود الاسترجاع بيتخزنوا hash + salt في المتصفح بس (مش في الصفحة ولا في الريبو).
   // القفل على الجهاز ده، ومش بيشفّر الرسايل نفسها.
   var LS_LOCK = "todo_chat_lock_v1";
   var chatUnlocked = false;
+  var recoveryOk = false;
   var $chatBody = document.getElementById("chatBody");
   var $chatLock = document.getElementById("chatLock");
+  var $lockEnter = document.getElementById("lockEnter");
+  var $lockRecover = document.getElementById("lockRecover");
+  var $lockReset = document.getElementById("lockReset");
   var $lockPw = document.getElementById("lockPw");
+  var $lockRecCode = document.getElementById("lockRecCode");
+  var $lockNewPw1 = document.getElementById("lockNewPw1");
+  var $lockNewPw2 = document.getElementById("lockNewPw2");
   var $lockErr = document.getElementById("lockErr");
   var $chatTitle = document.getElementById("chatTitle");
   var $setBtn = document.getElementById("setBtn");
@@ -1193,9 +1233,17 @@
   var $lockToggle = document.getElementById("lockToggle");
   var $lockSetup = document.getElementById("lockSetup");
   var $lockOffAsk = document.getElementById("lockOffAsk");
+  var $lockAddRec = document.getElementById("lockAddRec");
+  var $offPwBlock = document.getElementById("offPwBlock");
+  var $offRecBlock = document.getElementById("offRecBlock");
   var $setPw1 = document.getElementById("setPw1");
   var $setPw2 = document.getElementById("setPw2");
+  var $setRec1 = document.getElementById("setRec1");
+  var $setRec2 = document.getElementById("setRec2");
   var $setPwOff = document.getElementById("setPwOff");
+  var $setRecOff = document.getElementById("setRecOff");
+  var $addRecPw = document.getElementById("addRecPw");
+  var $addRecCode = document.getElementById("addRecCode");
   var $setErr = document.getElementById("setErr");
 
   function lockRecord(){
@@ -1233,12 +1281,24 @@
     } catch(e){}
     return Promise.resolve(weakHash(text));
   }
+  function hashWith(salt, value){ return hashPassword(value, { s: salt }); }
+  // kind: "pw" باسورد الشات، "rec" كود الاسترجاع
+  function checkSecret(rec, kind, value){
+    if (!rec) return Promise.resolve(false);
+    var salt = kind === "rec" ? rec.rs : rec.s;
+    var want = kind === "rec" ? rec.rh : rec.h;
+    if (!salt || !want) return Promise.resolve(false);
+    return hashWith(salt, value).then(function(h){ return h === want; });
+  }
   function lockErr(msg){ if ($lockErr) $lockErr.textContent = msg || ""; }
   function setErr(msg){ if ($setErr) $setErr.textContent = msg || ""; }
 
-  function showLockPanel(){
+  function showLockPanel(mode){
     if ($chatBody) $chatBody.hidden = true;
     if ($chatLock) $chatLock.hidden = false;
+    if ($lockEnter) $lockEnter.hidden = mode !== "enter";
+    if ($lockRecover) $lockRecover.hidden = mode !== "recover";
+    if ($lockReset) $lockReset.hidden = mode !== "reset";
     if ($chatTitle) $chatTitle.textContent = "الرسايل (مقفول)";
     lockErr("");
   }
@@ -1251,7 +1311,7 @@
   function openChatGuarded(){
     var rec = lockRecord();
     if (rec && !chatUnlocked){
-      showLockPanel();
+      showLockPanel("enter");
       if (!chatDialog.open) chatDialog.showModal();
       try { $lockPw.value = ""; } catch(e){}
       setTimeout(function(){ try { $lockPw.focus(); } catch(e){} }, 150);
@@ -1267,8 +1327,8 @@
     if (!rec){ showChatBody(); renderChat(true); return; }
     var pw = ($lockPw.value || "").trim();
     if (!pw){ lockErr("اكتب الباسورد"); return; }
-    hashPassword(pw, rec).then(function(h){
-      if (h === rec.h){
+    checkSecret(rec, "pw", pw).then(function(ok){
+      if (ok){
         chatUnlocked = true;
         try { $lockPw.value = ""; } catch(e){}
         showChatBody();
@@ -1280,32 +1340,79 @@
       }
     });
   }
+  // الاسترجاع محتاج كود الاسترجاع اللي اتحدد وقت التفعيل — مفيش فتح بضغطة واحدة
   function forgotLock(){
-    if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تقدر تعمل قفل جديد من الإعدادات. تكمل؟")) return;
-    dropLockRecord();
-    chatUnlocked = true;
-    syncPushLock();
-    showChatBody();
-    renderChat(true);
-    setStatus("اتشال القفل — تقدر تعمل واحد جديد من الإعدادات");
-    setTimeout(function(){ if (!saving && !chatSending) setStatus(""); }, 4000);
+    recoveryOk = false;
+    var rec = lockRecord();
+    if (rec && !rec.rh){
+      showLockPanel("recover");
+      lockErr("مفيش كود استرجاع متسجل للقفل ده. تقدر توقفه من الإعدادات بالباسورد.");
+      return;
+    }
+    showLockPanel("recover");
+    try { $lockRecCode.value = ""; } catch(e){}
+    setTimeout(function(){ try { $lockRecCode.focus(); } catch(e){} }, 120);
+  }
+  function submitRecovery(){
+    var rec = lockRecord();
+    if (!rec){ showLockPanel("enter"); return; }
+    if (!rec.rh || !rec.rs){
+      lockErr("مفيش كود استرجاع متسجل للقفل ده. تقدر توقفه من الإعدادات بالباسورد.");
+      return;
+    }
+    var v = ($lockRecCode.value || "").trim();
+    if (!v){ lockErr("اكتب كود الاسترجاع"); return; }
+    checkSecret(rec, "rec", v).then(function(ok){
+      if (!ok){ lockErr("كود الاسترجاع غلط"); try { $lockRecCode.select(); } catch(e){} return; }
+      recoveryOk = true;
+      try { $lockRecCode.value = ""; } catch(e){}
+      showLockPanel("reset");
+      setTimeout(function(){ try { $lockNewPw1.focus(); } catch(e){} }, 120);
+    });
+  }
+  function saveResetPassword(){
+    var rec = lockRecord();
+    if (!rec || !recoveryOk){ showLockPanel("enter"); return; }
+    var p1 = ($lockNewPw1.value || "").trim(), p2 = ($lockNewPw2.value || "").trim();
+    if (p1.length < 4){ lockErr("الباسورد لازم ٤ خانات على الأقل"); return; }
+    if (p1 !== p2){ lockErr("الباسوردين مش زي بعض"); return; }
+    var salt = randomSalt();
+    hashWith(salt, p1).then(function(h){
+      rec.s = salt; rec.h = h; rec.t = nowMs();
+      saveLockRecord(rec);
+      recoveryOk = false;
+      try { $lockNewPw1.value = ""; $lockNewPw2.value = ""; } catch(e){}
+      chatUnlocked = true;
+      showChatBody();
+      renderChat(true);
+      setStatus("اتغير الباسورد ✓");
+      setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+      try { chatInput.focus(); } catch(e){}
+    });
   }
   function lockNow(){
     if (!lockRecord()) return;
     chatUnlocked = false;
+    recoveryOk = false;
     try { if (chatDialog.open) chatDialog.close(); } catch(e){}
-    try { $lockPw.value = ""; } catch(e){}
+    try { $lockPw.value = ""; $lockRecCode.value = ""; } catch(e){}
     replyToId = "";
   }
 
   // ---------- نافذة الإعدادات ----------
   function refreshSettings(){
-    var on = !!lockRecord();
-    if ($lockToggle) $lockToggle.checked = on;
+    var rec = lockRecord();
+    if ($lockToggle) $lockToggle.checked = !!rec;
     if ($lockSetup) $lockSetup.hidden = true;
     if ($lockOffAsk) $lockOffAsk.hidden = true;
+    if ($offPwBlock) $offPwBlock.hidden = false;
+    if ($offRecBlock) $offRecBlock.hidden = true;
+    if ($lockAddRec) $lockAddRec.hidden = !(rec && !rec.rh);
     setErr("");
-    try { $setPw1.value = ""; $setPw2.value = ""; $setPwOff.value = ""; } catch(e){}
+    try {
+      $setPw1.value = ""; $setPw2.value = ""; $setRec1.value = ""; $setRec2.value = "";
+      $setPwOff.value = ""; $setRecOff.value = ""; $addRecPw.value = ""; $addRecCode.value = "";
+    } catch(e){}
   }
   function openSettings(){
     if (!me || !state.people[me.id]) return;
@@ -1314,13 +1421,18 @@
   }
   function saveNewLock(){
     var p1 = ($setPw1.value || "").trim(), p2 = ($setPw2.value || "").trim();
+    var r1 = ($setRec1.value || "").trim(), r2 = ($setRec2.value || "").trim();
     if (p1.length < 4){ setErr("الباسورد لازم ٤ خانات على الأقل"); return; }
     if (p1 !== p2){ setErr("الباسوردين مش زي بعض"); return; }
-    var rec = { s: randomSalt(), alg: "sha256", t: nowMs() };
-    hashPassword(p1, rec).then(function(h){
-      rec.h = h;
+    if (r1.length < 4){ setErr("كود الاسترجاع لازم ٤ خانات على الأقل"); return; }
+    if (r1 !== r2){ setErr("كودي الاسترجاع مش زي بعض"); return; }
+    if (r1 === p1){ setErr("خلي كود الاسترجاع مختلف عن الباسورد"); return; }
+    var ps = randomSalt(), rs = randomSalt();
+    Promise.all([hashWith(ps, p1), hashWith(rs, r1)]).then(function(hs){
+      var rec = { s: ps, h: hs[0], rs: rs, rh: hs[1], t: nowMs() };
       saveLockRecord(rec);
-      chatUnlocked = false;          // هيطلبه أول ما يفتح الشات
+      chatUnlocked = false;
+      recoveryOk = false;
       syncPushLock();
       refreshSettings();
       setStatus("قفل الشات اتفعّل ✓");
@@ -1332,24 +1444,57 @@
     if (!rec){ refreshSettings(); return; }
     var pw = ($setPwOff.value || "").trim();
     if (!pw){ setErr("اكتب الباسورد الحالي"); return; }
-    hashPassword(pw, rec).then(function(h){
-      if (h !== rec.h){ setErr("الباسورد غلط"); try { $setPwOff.select(); } catch(e){} return; }
+    checkSecret(rec, "pw", pw).then(function(ok){
+      if (!ok){ setErr("الباسورد غلط"); try { $setPwOff.select(); } catch(e){} return; }
       dropLockRecord();
       chatUnlocked = true;
+      recoveryOk = false;
       syncPushLock();
       refreshSettings();
       setStatus("قفل الشات اتوقف");
       setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
     });
   }
-  function forgotFromSettings(){
-    if (!confirm("هيتشال قفل الشات من الجهاز ده، وأي حد فاتح الجهاز هيقدر يدخل الشات. تكمل؟")) return;
-    dropLockRecord();
-    chatUnlocked = true;
-    syncPushLock();
-    refreshSettings();
-    setStatus("اتشال القفل");
-    setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+  function settingsRecovery(){
+    setErr("");
+    if ($offPwBlock) $offPwBlock.hidden = true;
+    if ($offRecBlock) $offRecBlock.hidden = false;
+    try { $setRecOff.value = ""; $setRecOff.focus(); } catch(e){}
+  }
+  function settingsRecoveryGo(){
+    var rec = lockRecord();
+    if (!rec){ refreshSettings(); return; }
+    if (!rec.rh || !rec.rs){ setErr("مفيش كود استرجاع متسجل للقفل ده"); return; }
+    var v = ($setRecOff.value || "").trim();
+    if (!v){ setErr("اكتب كود الاسترجاع"); return; }
+    checkSecret(rec, "rec", v).then(function(ok){
+      if (!ok){ setErr("كود الاسترجاع غلط"); try { $setRecOff.select(); } catch(e){} return; }
+      dropLockRecord();
+      chatUnlocked = true;
+      recoveryOk = false;
+      syncPushLock();
+      refreshSettings();
+      setStatus("اتحقق كود الاسترجاع، والقفل اتوقف");
+      setTimeout(function(){ if (!saving) setStatus(""); }, 3000);
+    });
+  }
+  function addRecovery(){
+    var rec = lockRecord();
+    if (!rec){ refreshSettings(); return; }
+    var pw = ($addRecPw.value || "").trim(), code = ($addRecCode.value || "").trim();
+    if (!pw){ setErr("اكتب الباسورد الحالي"); return; }
+    if (code.length < 4){ setErr("كود الاسترجاع لازم ٤ خانات على الأقل"); return; }
+    checkSecret(rec, "pw", pw).then(function(ok){
+      if (!ok){ setErr("الباسورد غلط"); try { $addRecPw.select(); } catch(e){} return; }
+      var rs = randomSalt();
+      hashWith(rs, code).then(function(h){
+        rec.rs = rs; rec.rh = h; rec.t = nowMs();
+        saveLockRecord(rec);
+        refreshSettings();
+        setStatus("كود الاسترجاع اتسجل ✓");
+        setTimeout(function(){ if (!saving) setStatus(""); }, 2500);
+      });
+    });
   }
   if ($setBtn) $setBtn.addEventListener("click", openSettings);
   document.getElementById("settingsClose").addEventListener("click", function(){ try { settingsDialog.close(); } catch(e){} });
@@ -1366,6 +1511,8 @@
     if (!$lockToggle.checked && has){
       $lockOffAsk.hidden = false;
       $lockSetup.hidden = true;
+      if ($offPwBlock) $offPwBlock.hidden = false;
+      if ($offRecBlock) $offRecBlock.hidden = true;
       try { $setPwOff.focus(); } catch(e){}
       return;
     }
@@ -1375,12 +1522,26 @@
   });
   document.getElementById("lockGo").addEventListener("click", tryUnlock);
   document.getElementById("lockForgot").addEventListener("click", forgotLock);
+  document.getElementById("lockRecGo").addEventListener("click", submitRecovery);
+  document.getElementById("lockRecBack").addEventListener("click", function(){ recoveryOk = false; showLockPanel("enter"); });
+  document.getElementById("lockNewSave").addEventListener("click", saveResetPassword);
   document.getElementById("setPwSave").addEventListener("click", saveNewLock);
   document.getElementById("setPwOffGo").addEventListener("click", turnOffLock);
-  document.getElementById("setPwForgot").addEventListener("click", forgotFromSettings);
+  document.getElementById("setPwForgot").addEventListener("click", settingsRecovery);
+  document.getElementById("setRecOffGo").addEventListener("click", settingsRecoveryGo);
+  document.getElementById("setRecBack").addEventListener("click", function(){
+    if ($offRecBlock) $offRecBlock.hidden = true;
+    if ($offPwBlock) $offPwBlock.hidden = false;
+    setErr("");
+  });
+  document.getElementById("addRecSave").addEventListener("click", addRecovery);
   $lockPw.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(); } });
+  $lockRecCode.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); submitRecovery(); } });
+  $lockNewPw2.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); saveResetPassword(); } });
   $setPw2.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); saveNewLock(); } });
+  $setRec2.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); saveNewLock(); } });
   $setPwOff.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); turnOffLock(); } });
+  $setRecOff.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); settingsRecoveryGo(); } });
   window.addEventListener("pagehide", function(){ chatUnlocked = false; });
   function sendChatMessage(text){
     var person = mine();
@@ -1509,6 +1670,9 @@
         save();
         return;
       }
+      // لو علامة القفل في السيرفر مختلفة عن الجهاز، بنكتبها تاني
+      var rp = raw.push && raw.push[me.id];
+      if (rp && rp.t && (!!rp.lock !== !!lockRecord())) syncPushLock(true);
       // لو نبضتنا اتغطت بكتابة حد تاني، بنبعت تاني في أقرب لفة
       var mineP = raw.presence && raw.presence[me.id];
       if (!mineP || (nowMs() - Number(mineP.ts)) > 25000) beatPresence();
@@ -1546,12 +1710,12 @@
   }
 
   // بيعلّم خدمة الإرسال إن الجهاز ده مقفول، فتبعت إشعار من غير نص
-  function syncPushLock(){
+  function syncPushLock(force){
     if (!me || isRemoved(me.id)) return;
     var cur = state.push && state.push[me.id];
     if (!cur || !cur.t) return;
     var want = !!lockRecord();
-    if (!!cur.lock === want) return;
+    if (!force && !!cur.lock === want) return;
     writeDoc(function(doc){
       if (!doc.push || typeof doc.push !== "object" || Array.isArray(doc.push)) doc.push = {};
       var e = doc.push[me.id];
@@ -1588,6 +1752,24 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ secret: PUSH_SECRET, id: String(message.id) })
       });
+    } catch(e){}
+  }
+
+  // ---------- تحديث الصفحة لوحدها ----------
+  // التطبيق بيفتح الصفحة من اللينك، فلو فيه نسخة أحدث في الريبو بنعمل ريفريش مرة واحدة.
+  function checkBuild(){
+    try {
+      fetch("build.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(info){
+          if (!info || !info.build || info.build === BUILD) return;
+          var k = "todo_build_reload_v1";
+          try {
+            if (sessionStorage.getItem(k) === info.build) return;   // اتعمل مرة خلاص
+            sessionStorage.setItem(k, info.build);
+          } catch(e){}
+          location.reload();
+        }).catch(function(){});
     } catch(e){}
   }
 
@@ -1635,8 +1817,10 @@
 
     schedulePoll();
     scheduleBeat();
+    checkBuild();
+    setTimeout(checkBuild, 25000);
     document.addEventListener("visibilitychange", function(){
-      if (!document.hidden) { refresh(); grabToken(); beatPresence(); }
+      if (!document.hidden) { refresh(); grabToken(); beatPresence(); checkBuild(); }
       else { lockNow(); }
       schedulePoll();
     });
