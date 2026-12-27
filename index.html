@@ -53,6 +53,27 @@
   #chatSend{min-height:42px;border:0;border-radius:10px;padding:8px 13px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
   #chatSend:disabled{opacity:.55;cursor:default}
   .chat-empty{padding:20px 8px;text-align:center;color:var(--muted);font-size:13px}
+  /* --- رد / تعديل / حذف / حضور --- */
+  #chatMessages li{position:relative}
+  .chat-actions{display:none;gap:6px;margin:6px 4px 0;flex-wrap:wrap}
+  #chatMessages li.open .chat-actions{display:flex}
+  .chat-actions button{border:0;background:#eef2f5;color:#41525f;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer}
+  .chat-actions button.danger{background:#fdeceb;color:#b42318}
+  .chat-quote{display:block;width:100%;text-align:start;border:0;border-inline-start:3px solid var(--brand);background:#ffffffc9;color:#41525f;font:inherit;font-size:12px;line-height:1.45;padding:5px 8px;margin-bottom:6px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+  .chat-quote b{display:block;font-size:11px;color:var(--brand);margin-bottom:1px}
+  .chat-quote.gone{color:var(--muted);font-style:italic;border-inline-start-color:#c8d4dd;cursor:default}
+  .chat-bubble.deleted{background:#f4f6f8;color:var(--muted);font-style:italic}
+  .chat-bubble.deleted .by{font-style:normal;font-size:11px;display:block;margin-top:2px;color:#8a99a5}
+  .edited-tag{font-size:10px;color:var(--muted);opacity:.95}
+  #chatMessages li.flash .chat-bubble{box-shadow:0 0 0 2px var(--brand)}
+  .reply-bar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:12px}
+  .reply-bar[hidden]{display:none}
+  .reply-bar .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .reply-bar button{border:0;background:transparent;color:var(--brand);font:inherit;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer}
+  .chat-online{font-size:12px;color:var(--muted);margin:3px 0 0;min-height:16px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8d4dd;margin-inline-end:5px;vertical-align:1px}
+  .dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e26}
+  .presence{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:1px}
   .card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(16,40,60,.06),0 6px 18px rgba(16,40,60,.05);margin-bottom:12px}
   .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.2px}
   .add{display:flex;gap:8px;margin-bottom:6px}
@@ -195,8 +216,13 @@
 </dialog>
 <dialog id="chatDialog" aria-labelledby="chatTitle">
   <div class="picker-head"><h2 id="chatTitle">الرسايل</h2><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
+  <p class="chat-online" id="chatOnline"></p>
   <ol id="chatMessages" role="log" aria-live="polite" aria-relevant="additions text"></ol>
   <p class="chat-note">الرسائل بتظهر لكل اللي عندهم لينك القايمة؛ ما تكتبش بيانات خاصة.</p>
+  <div class="reply-bar" id="replyBar" hidden>
+    <span class="rt" id="replyText"></span>
+    <button type="button" id="replyCancel" aria-label="إلغاء الرد" title="إلغاء الرد">✕</button>
+  </div>
   <form id="chatForm">
     <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة" enterkeyhint="send">
     <button id="chatSend" type="submit" disabled>إرسال</button>
@@ -223,7 +249,11 @@
   var LECTURE_NUM = {"Liver 2":"L7","Arterial supply of the GIT":"L8","Venous drainage of the GIT":"L9","Anterior abdominal wall 1":"L10","Peritoneum 1":"L12","Peritoneum 2":"L13","Development of the foregut":"L14","Development of the midgut and hindgut":"L15","Histology of small and large intestine":"L4","Liver and gall bladder":"L5","Continence and Defecation":"L9","Pancreas":"L10","Energy Balance":"L12","BMR & Factors Affecting":"L13","Regulation of Food Intake":"L15","Nutritional Aspects of Obesity & Starvation":"L16","Metabolic Aspects of Exercise":"L17","Glycogen metabolism and Gluconeogenesis":"L5","Lipolysis and fatty acid oxidation":"L7","Fatty acid synthesis and lipogenesis":"L8","Ketone body metabolism":"L9","Cholesterol metabolism":"L10","General protein metabolism":"L11","Amino acid metabolism":"L12","Metabolic interrelation between carbohydrate, lipid and protein metabolism and metabolic integration in the fed state, fasting state and starvation":"L13","Nucleotide metabolism":"L14","Water soluble vitamins":"L15","Fat-soluble vitamins":"L16","Minerals":"L17","Fasciola, Heterophyes, & Hymenolepis":"L5","Viral infection of GIT":"L4","Antiemetic drugs":"L4","Inflammatory bowel diseases":"L4","Acute and chronic Hepatitis":"L6","Macronutrients and the health of populations":"L1","Micronutrients and the health of populations":"L2","Intestinal obstruction":"L1","Small intestine":"L4","Anterior abdominal wall 2":"L11","Intestinal Absorption":"L7","Liver and Biliary system":"L11","Regulation of Temperature":"L14","Diabetes mellitus: Biochemical changes and laboratory diagnosis":"L6","Ancylostoma & Strongyloides":"L2","Hepatointestinal schistosomes":"L4","Bacterial infection of GIT 1":"L1","Bacterial infection of GIT 2":"L2","Viral infections of the liver":"L5","Treatment of peptic ulcer":"L3","GIT neoplasia":"L5","Liver cirrhosis & Hepatocellular carcinoma":"L7","Oral cavity 2":"L2","Oral cavity (lip & tongue)":"L1","Salivary glands and exocrine pancreas":"L2","Large Intestine - Motility & Secretion":"L8","Ascaris, Enterobius, & Trichuris":"L1","Giardia, Cryptosporidium, & Entamoeba":"L3","Bacterial infection of GIT 3":"L3","Drugs increasing GIT motility":"L1","Drugs for diarrhea":"L2","Malabsorption & pancreatic diseases":"L3"};
   var LS_STUDIED = "todo_lecture_marks_v1:";
 
-  var state = { v: 1, people: {}, chat: { messages: [] }, removed: [] };
+  var state = { v: 1, people: {}, chat: { messages: [] }, removed: [], presence: {} };
+  var ONLINE_MS = 75000;          // آخر نبضة خلال المدة دي = أونلاين
+  var BEAT_MS = 40000;            // نبضة الحضور كل قد إيه
+  var beatTimer = null;
+  var replyToId = "";             // الرسالة اللي بترد عليها دلوقتي
   var me = null;           // {id, name}
   var saving = false, again = false, lastSig = "";
   var pollTimer = null, slowUntil = 0;
@@ -244,6 +274,9 @@
   var chatInput = document.getElementById("chatInput");
   var chatSend = document.getElementById("chatSend");
   var chatSending = false;
+  var chatOnlineEl = document.getElementById("chatOnline");
+  var replyBar = document.getElementById("replyBar");
+  var replyTextEl = document.getElementById("replyText");
 
   function esc(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -263,6 +296,7 @@
     if (!Array.isArray(d.chat.messages)) d.chat.messages = [];
     if (!Array.isArray(d.removed)) d.removed = [];
     if (!d.push || typeof d.push !== "object" || Array.isArray(d.push)) d.push = {};
+    if (!d.presence || typeof d.presence !== "object" || Array.isArray(d.presence)) d.presence = {};
     d.v = d.v || 1;
     return d;
   }
@@ -339,17 +373,45 @@
   function cacheChat(list){
     try {
       var byId = new Map();
-      cachedChat().concat(list || []).forEach(function(m){ if (m && m.id) byId.set(idStr(m.id), m); });
+      cachedChat().concat(list || []).forEach(function(m){
+        if (!m || !m.id) return;
+        byId.set(idStr(m.id), newerMsg(byId.get(idStr(m.id)), m));
+      });
       var arr = Array.from(byId.values()).sort(byTime).slice(-500);
       localStorage.setItem(LS_CHAT, JSON.stringify(arr));
     } catch(e){}
   }
 
+  // إصدار الرسالة: التعديل والحذف بيرفعوه، فالأحدث هو اللي بيكسب عند الدمج
+  function msgVer(m){ return Number(m && (m.upd || m.ts)) || 0; }
+  function newerMsg(a, b){
+    if (!a) return b;
+    if (!b) return a;
+    var va = msgVer(a), vb = msgVer(b);
+    if (vb > va) return b;
+    if (va > vb) return a;
+    if (b.deleted && !a.deleted) return b;
+    return a;
+  }
   function mergeMessages(doc, extra){
     var byId = new Map();
     (doc.chat.messages || []).forEach(function(m){ if (m && m.id) byId.set(idStr(m.id), m); });
-    (extra || []).forEach(function(m){ if (m && m.id && !byId.has(idStr(m.id))) byId.set(idStr(m.id), m); });
+    (extra || []).forEach(function(m){
+      if (!m || !m.id) return;
+      byId.set(idStr(m.id), newerMsg(byId.get(idStr(m.id)), m));
+    });
     doc.chat.messages = trimList(Array.from(byId.values()).sort(byTime));
+    return doc;
+  }
+
+  // حضور: بنحتفظ بأحدث نبضة لكل واحد، وكتابة واحدة مش بتمسح اللي جانبها
+  function mergePresence(doc, extra){
+    if (!doc.presence || typeof doc.presence !== "object" || Array.isArray(doc.presence)) doc.presence = {};
+    Object.keys(extra || {}).forEach(function(id){
+      var a = doc.presence[id], b = extra[id];
+      if (!b || typeof b !== "object") return;
+      if (!a || (Number(b.ts) || 0) > (Number(a.ts) || 0)) doc.presence[id] = { ts: Number(b.ts) || 0, n: b.n || "" };
+    });
     return doc;
   }
   function trimList(list){
@@ -390,6 +452,7 @@
     doc = normalizeDoc(doc);
     mergeMessages(doc, cachedChat());
     mergeMyPerson(doc);
+    mergePresence(doc, state.presence);
     return doc;
   }
 
@@ -515,6 +578,65 @@
     return state.people[me.id] || null;
   }
 
+  // ---------- الحضور: مين أونلاين وآخر ظهور ----------
+  function presenceOf(id){
+    var p = state.presence && state.presence[id];
+    return (p && Number(p.ts)) ? p : null;
+  }
+  function isOnline(id){
+    var p = presenceOf(id);
+    return !!(p && (nowMs() - Number(p.ts)) < ONLINE_MS);
+  }
+  function timeShort(ms){
+    try { return new Date(ms).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}); }
+    catch(e){ return ""; }
+  }
+  function lastSeenText(id){
+    var p = presenceOf(id);
+    if (!p) return "لسه ما فتحش";
+    if (isOnline(id)) return "أونلاين دلوقتي";
+    var diff = nowMs() - Number(p.ts);
+    if (diff < 0) return "أونلاين دلوقتي";
+    var mins = Math.floor(diff / 60000);
+    if (mins < 1) return "آخر ظهور قبل لحظات";
+    if (mins < 60) return "آخر ظهور قبل " + mins + " د";
+    var d = new Date(Number(p.ts));
+    if (new Date().toDateString() === d.toDateString()) return "آخر ظهور " + timeShort(p.ts);
+    if ((nowMs() - Number(p.ts)) < 48 * 3600e3) return "آخر ظهور امبارح " + timeShort(p.ts);
+    return "آخر ظهور " + d.toLocaleDateString("ar-EG", {day:"2-digit", month:"2-digit"}) + " " + timeShort(p.ts);
+  }
+  function presenceLineHtml(id){
+    var on = isOnline(id);
+    return '<span class="presence"><span class="dot' + (on ? " on" : "") + '"></span>' + esc(lastSeenText(id)) + '</span>';
+  }
+  function renderChatOnline(){
+    if (!chatOnlineEl) return;
+    if (!me || !state.people[me.id]){ chatOnlineEl.innerHTML = ""; return; }
+    var ids = Object.keys(state.people || {}).filter(function(k){ return state.people[k] && !isRemoved(k); });
+    var on = ids.filter(isOnline).map(function(k){ return state.people[k].name; });
+    chatOnlineEl.innerHTML = on.length
+      ? '<span class="dot on"></span>' + esc("أونلاين دلوقتي: " + on.join("، "))
+      : '<span class="dot"></span>' + esc("محدش أونلاين دلوقتي");
+  }
+  // نبضة حضور: بنكتب آخر وقت، والدمج بيحتفظ بالأحدث لكل واحد
+  function beatPresence(){
+    if (!me || !state.people[me.id] || isRemoved(me.id)) return;
+    var ts = nowMs();
+    var nm = (mine() && mine().name) || me.name || "";
+    var extra = {};
+    extra[me.id] = { ts: ts, n: nm };
+    state.presence = state.presence || {};
+    state.presence[me.id] = extra[me.id];
+    writeDoc(function(doc){ return mergePresence(doc, extra); }, function(check){
+      var got = check.presence && check.presence[me.id];
+      return !!(got && Number(got.ts) >= ts);
+    }, function(){}, function(){});
+  }
+  function scheduleBeat(){
+    if (beatTimer) clearTimeout(beatTimer);
+    beatTimer = setTimeout(function(){ beatPresence(); scheduleBeat(); }, BEAT_MS);
+  }
+
   // ---------- rendering ----------
 
   function renderGate(){
@@ -539,6 +661,7 @@
         me = { id: existing.id, name: existing.person.name };
         try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
         render();
+        beatPresence();
         return;
       }
       me = { id: uid(), name: n };
@@ -548,6 +671,7 @@
       state.people[me.id] = { id: me.id, name: me.name, joined: now, updated: now, tasks: [] };
       render();
       save();
+      beatPresence();
     }
     go.addEventListener("click", submit);
     inp.addEventListener("keydown", function(e){ if (e.key === "Enter") submit(); });
@@ -615,6 +739,7 @@
       html += '<div class="prog">' +
         '<div class="person"><b>' + esc(p.name) + (isMe ? ' <span style="color:#6b7c8c;font-weight:600;font-size:12px">(أنت)</span>' : '') + '</b>' +
         '<span class="num" dir="ltr">' + d + ' / ' + ts.length + '</span></div>' +
+        presenceLineHtml(id) +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>';
       if (ts.length){
         html += '<details><summary>مهامه (' + ts.length + ')</summary><ul class="plain">';
@@ -838,28 +963,153 @@
     $chatBadge.textContent = unread > 99 ? "99+" : String(unread);
     $chatBadge.hidden = unread === 0;
   }
+  function chatMsgById(id){
+    var list = getChatMessages();
+    for (var i = 0; i < list.length; i++){ if (idStr(list[i].id) === idStr(id)) return list[i]; }
+    return null;
+  }
+  function quoteHtml(m){
+    if (!m || !m.replyTo) return "";
+    var src = chatMsgById(m.replyTo);
+    if (!src || src.deleted) return '<div class="chat-quote gone">رسالة محذوفة</div>';
+    return '<button type="button" class="chat-quote" data-goto="' + esc(src.id) + '"><b>' + esc(src.senderName || "") + '</b>' + esc(String(src.text || "").slice(0, 70)) + '</button>';
+  }
+  function renderReplyBar(){
+    if (!replyBar || !replyTextEl) return;
+    var m = replyToId ? chatMsgById(replyToId) : null;
+    if (!m || m.deleted){ replyToId = ""; }
+    if (!replyToId){ replyBar.hidden = true; replyTextEl.textContent = ""; return; }
+    replyTextEl.textContent = "بترد على " + (m.senderName || "") + ": " + String(m.text || "").slice(0, 60);
+    replyBar.hidden = false;
+  }
   function renderChat(forceBottom){
     if (!chatDialog.open) return;
+    renderChatOnline();
+    renderReplyBar();
     var nearBottom = forceBottom || chatMessagesEl.scrollHeight - chatMessagesEl.scrollTop - chatMessagesEl.clientHeight < 40;
     var messages = orderedChatMessages();
     if (!messages.length){
       chatMessagesEl.innerHTML = '<li class="chat-empty">لسه مفيش رسايل.</li>';
     } else {
       chatMessagesEl.innerHTML = messages.map(function(m){
-        var mine = m.senderId === me.id;
+        var own = m.senderId === me.id;
         var stamp = Number(m.ts) || Date.now();
         var time = new Date(stamp).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"});
-        return '<li class="'+(mine?'mine':'')+'"><div class="chat-meta"><b>'+esc(m.senderName || "")+'</b><time>'+esc(time)+'</time></div><div class="chat-bubble" dir="auto">'+esc(m.text || "")+'</div></li>';
+        var body;
+        if (m.deleted){
+          body = '<div class="chat-bubble deleted">اتحذفت الرسالة' + (m.deletedBy ? '<span class="by">حذفها ' + esc(m.deletedBy) + '</span>' : '') + '</div>';
+        } else {
+          body = quoteHtml(m) + '<div class="chat-bubble" dir="auto">' + esc(m.text || "") + '</div>';
+        }
+        var acts = '<div class="chat-actions">';
+        if (!m.deleted){
+          acts += '<button type="button" data-mact="reply">رد</button>';
+          if (own) acts += '<button type="button" data-mact="edit">تعديل</button>';
+          acts += '<button type="button" class="danger" data-mact="del">حذف</button>';
+        }
+        acts += '</div>';
+        return '<li class="' + (own ? 'mine' : '') + '" data-id="' + esc(m.id) + '">' +
+          '<div class="chat-meta"><b>' + esc(m.senderName || "") + '</b><time>' + esc(time) + '</time>' +
+          ((m.editedAt && !m.deleted) ? '<span class="edited-tag">معدّلة</span>' : '') + '</div>' +
+          body + acts + '</li>';
       }).join("");
     }
     markChatSeen(messages);
     updateChatBadge();
     if (nearBottom) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
   }
+
+  // كتابة تعديل/حذف رسالة: بنطبقها محليًا على طول وبنتأكد إنها وصلت
+  function applyMessageWrite(updated, okText, errText){
+    var copy = JSON.parse(JSON.stringify(updated));
+    mergeMessages(state, [copy]);
+    lastSig = JSON.stringify(state);
+    renderChat();
+    setStatus("بيتحفظ…");
+    writeDoc(function(doc){ mergeMessages(doc, [copy]); return doc; }, function(check){
+      var list = (check.chat && Array.isArray(check.chat.messages)) ? check.chat.messages : [];
+      return list.some(function(x){ return x && idStr(x.id) === idStr(copy.id) && msgVer(x) >= msgVer(copy); });
+    }, function(check){
+      state = adopt(check);
+      lastSig = JSON.stringify(state);
+      cacheChat(state.chat.messages);
+      render();
+      setStatus(okText);
+      setTimeout(function(){ if (!chatSending) setStatus(""); }, 1600);
+    }, function(){
+      refresh();
+      setStatus(errText, true);
+    });
+  }
+  function startReply(id){
+    var m = chatMsgById(id);
+    if (!m || m.deleted) return;
+    replyToId = idStr(id);
+    renderReplyBar();
+    try { chatInput.focus(); } catch(e){}
+  }
+  function editMessage(id){
+    var m = chatMsgById(id);
+    if (!m || m.deleted || !me || m.senderId !== me.id) return;
+    var v = prompt("عدّل الرسالة:", m.text || "");
+    if (v === null) return;
+    v = v.trim().slice(0, 500);
+    if (!v || v === m.text) return;
+    var ts = nowMs();
+    var updated = Object.assign({}, m, { text: v, editedAt: ts, upd: ts });
+    applyMessageWrite(updated, "اتعدلت الرسالة ✓", "مش قادر أعدّل الرسالة دلوقتي — جرّب تاني");
+  }
+  function deleteMessage(id){
+    var m = chatMsgById(id);
+    if (!m || m.deleted || !me) return;
+    var own = m.senderId === me.id;
+    if (!confirm(own ? "تحذف الرسالة دي عند الكل؟" : "تحذف رسالة " + (m.senderName || "حد") + " دي عند الكل؟")) return;
+    var ts = nowMs();
+    var nm = (mine() && mine().name) || me.name || "";
+    var updated = Object.assign({}, m, { deleted: true, deletedAt: ts, deletedBy: nm, text: "", upd: ts });
+    if (replyToId && idStr(replyToId) === idStr(id)) replyToId = "";
+    applyMessageWrite(updated, "اتحذفت الرسالة ✓", "مش قادر أحذف الرسالة دلوقتي — جرّب تاني");
+  }
+  chatMessagesEl.addEventListener("click", function(e){
+    var gotoBtn = e.target.closest("[data-goto]");
+    if (gotoBtn){
+      var target = chatMessagesEl.querySelector('li[data-id="' + gotoBtn.getAttribute("data-goto") + '"]');
+      if (target){
+        try { target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(err){ target.scrollIntoView(); }
+        target.classList.add("flash");
+        setTimeout(function(){ target.classList.remove("flash"); }, 1500);
+      }
+      return;
+    }
+    var li = e.target.closest("li[data-id]");
+    if (!li) return;
+    var actBtn = e.target.closest("[data-mact]");
+    if (actBtn){
+      var id = li.getAttribute("data-id");
+      var act = actBtn.getAttribute("data-mact");
+      if (act === "reply") startReply(id);
+      else if (act === "edit") editMessage(id);
+      else if (act === "del") deleteMessage(id);
+      return;
+    }
+    var wasOpen = li.classList.contains("open");
+    Array.prototype.forEach.call(chatMessagesEl.querySelectorAll("li.open"), function(x){ x.classList.remove("open"); });
+    if (!wasOpen) li.classList.add("open");
+  });
+  document.getElementById("replyCancel").addEventListener("click", function(){
+    replyToId = "";
+    renderReplyBar();
+    try { chatInput.focus(); } catch(e){}
+  });
   function sendChatMessage(text){
     var person = mine();
     if (!person || !text || chatSending || isRemoved(me.id)) return;
-    var message = {id:uid(), senderId:me.id, senderName:person.name, text:text, ts:nowMs()};
+    var stamp = nowMs();
+    var replyRef = (replyToId && chatMsgById(replyToId)) ? idStr(replyToId) : "";
+    var message = {id:uid(), senderId:me.id, senderName:person.name, text:text, ts:stamp, upd:stamp};
+    if (replyRef) message.replyTo = replyRef;
+    replyToId = "";
+    renderReplyBar();
     chatSending = true;
     chatSend.disabled = true;
     setStatus("بتتبعت\u2026");
@@ -889,6 +1139,7 @@
     }, function(){
       chatSending = false;
       chatSend.disabled = !chatInput.value.trim();
+      if (replyRef) { replyToId = replyRef; renderReplyBar(); }
       setStatus("مش قادر أبعت الرسالة دلوقتي — جرّب تاني", true);
     });
   }
@@ -1074,6 +1325,7 @@
       }
       render();
       grabToken();
+      beatPresence();
       if (backfillMine()) save();
     }).catch(function(){
       setStatus("مش قادر أوصل للسيرفر — اتأكد من النت وحدّث الصفحة", true);
@@ -1081,8 +1333,9 @@
     });
 
     schedulePoll();
+    scheduleBeat();
     document.addEventListener("visibilitychange", function(){
-      if (!document.hidden) { refresh(); grabToken(); }
+      if (!document.hidden) { refresh(); grabToken(); beatPresence(); }
       schedulePoll();
     });
   }
