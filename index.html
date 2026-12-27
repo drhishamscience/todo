@@ -85,6 +85,16 @@
   #chatLock .lock-link{background:transparent;color:var(--brand);font-weight:700;font-size:13px;padding:10px;text-decoration:underline;text-underline-offset:3px}
   #chatLock .lock-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.6}
   #chatLock .lock-err{color:#b42318;font-size:13px;min-height:18px;margin:4px 0 0;font-weight:700}
+  /* --- رياكشن --- */
+  .react-row{display:flex;gap:4px;margin:6px 4px 0;flex-wrap:wrap}
+  #chatMessages li.open .react-row{display:flex}
+  .react-row{display:none}
+  .react-btn{border:0;background:#f4f7f9;border-radius:999px;font-size:16px;line-height:1;padding:5px 7px;cursor:pointer}
+  .react-btn.on{background:var(--brand-soft);box-shadow:0 0 0 1.5px var(--brand) inset}
+  .reacts{display:flex;gap:5px;flex-wrap:wrap;margin:5px 4px 0}
+  .react-chip{border:0;background:#eef2f5;color:#41525f;font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;cursor:pointer;display:inline-flex;gap:3px;align-items:center}
+  .react-chip.mine{background:var(--brand-soft);color:var(--brand)}
+  .react-chip .e{font-size:12px}
   #settingsDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;max-height:90dvh;padding:16px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink);box-shadow:0 10px 55px #0b2a3c45}
   #settingsDialog::backdrop{background:#12202b80}
   @media(min-width:601px){#settingsDialog{inset:0;margin:auto;border-radius:20px}}
@@ -340,7 +350,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-27T23:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2026-12-27T23:12";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -485,14 +495,26 @@
 
   // إصدار الرسالة: التعديل والحذف بيرفعوه، فالأحدث هو اللي بيكسب عند الدمج
   function msgVer(m){ return Number(m && (m.upd || m.ts)) || 0; }
+  // الرياكشن بيتدمج لكل واحد لوحده، فمش بيتعارض مع تعديل النص
+  function mergeReactions(a, b){
+    var out = {}, k;
+    for (k in (a || {})) if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = a[k];
+    for (k in (b || {})) {
+      if (!Object.prototype.hasOwnProperty.call(b, k)) continue;
+      var x = out[k], y = b[k];
+      if (!x || (Number(y && y.ts) || 0) > (Number(x && x.ts) || 0)) out[k] = y;
+    }
+    return out;
+  }
   function newerMsg(a, b){
     if (!a) return b;
     if (!b) return a;
     var va = msgVer(a), vb = msgVer(b);
-    if (vb > va) return b;
-    if (va > vb) return a;
-    if (b.deleted && !a.deleted) return b;
-    return a;
+    var win = (vb > va) ? b : (va > vb) ? a : ((b.deleted && !a.deleted) ? b : a);
+    var res = {};
+    for (var k in win) if (Object.prototype.hasOwnProperty.call(win, k)) res[k] = win[k];
+    res.reactions = mergeReactions(a.reactions, b.reactions);
+    return res;
   }
   function mergeMessages(doc, extra){
     var byId = new Map();
@@ -1091,6 +1113,65 @@
     replyTextEl.textContent = "بترد على " + (m.senderName || "") + ": " + String(m.text || "").slice(0, 60);
     replyBar.hidden = false;
   }
+  var REACTIONS = ["\u2764\uFE0F", "\uD83D\uDC4D", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22"];
+  function reactionSummary(m){
+    var r = (m && m.reactions) || {}, byEmoji = {}, order = [];
+    Object.keys(r).forEach(function(pid){
+      var e = r[pid] && r[pid].e;
+      if (!e) return;
+      if (!byEmoji[e]){ byEmoji[e] = []; order.push(e); }
+      byEmoji[e].push(pid);
+    });
+    return { byEmoji: byEmoji, order: order };
+  }
+  function reactsHtml(m){
+    var sum = reactionSummary(m);
+    if (!sum.order.length) return "";
+    var meId = me ? me.id : "";
+    return '<div class="reacts">' + sum.order.map(function(e){
+      var ids = sum.byEmoji[e];
+      var names = ids.map(function(pid){
+        if (pid === meId) return "أنت";
+        var p = state.people && state.people[pid];
+        return (p && p.name) || "حد";
+      });
+      var label = names.length <= 2 ? names.join("\u060C ") : String(ids.length);
+      var mineNow = ids.indexOf(meId) !== -1;
+      return '<button type="button" class="react-chip' + (mineNow ? " mine" : "") + '" data-rchip="' + esc(e) + '" title="' + esc(names.join("\u060C ")) + '">' +
+        '<span class="e">' + esc(e) + '</span>' + esc(label) + '</button>';
+    }).join("") + '</div>';
+  }
+  // رياكت واحد لكل واحد على الرسالة، ودوس نفس الإيموجي تاني بيشيله
+  function setReaction(id, emoji){
+    var m = chatMsgById(id);
+    if (!m || m.deleted || !me || !emoji) return;
+    var pid = me.id;
+    var cur = m.reactions && m.reactions[pid];
+    var next = (cur && cur.e === emoji) ? "" : emoji;
+    var ts = nowMs();
+    var copy = JSON.parse(JSON.stringify(m));
+    copy.reactions = copy.reactions || {};
+    copy.reactions[pid] = { e: next, ts: ts };
+    mergeMessages(state, [copy]);
+    lastSig = JSON.stringify(state);
+    renderChat();
+    writeDoc(function(doc){ mergeMessages(doc, [copy]); return doc; }, function(check){
+      var list = (check.chat && Array.isArray(check.chat.messages)) ? check.chat.messages : [];
+      return list.some(function(x){
+        var r = x && x.reactions && x.reactions[pid];
+        return !!(r && Number(r.ts) >= ts && String(r.e || "") === String(next));
+      });
+    }, function(check){
+      state = adopt(check);
+      lastSig = JSON.stringify(state);
+      cacheChat(state.chat.messages);
+      render();
+    }, function(){
+      refresh();
+      setStatus("مش قادر أحفظ الرياكشن — جرّب تاني", true);
+    });
+  }
+
   function renderChat(forceBottom){
     if (!chatDialog.open || !$chatBody || $chatBody.hidden) return;
     renderChatOnline();
@@ -1110,8 +1191,12 @@
         } else {
           body = quoteHtml(m) + '<div class="chat-bubble" dir="auto">' + esc(m.text || "") + '</div>';
         }
+        var myReaction = (m.reactions && me && m.reactions[me.id]) ? m.reactions[me.id].e : "";
         var acts = '<div class="chat-actions">';
         if (!m.deleted){
+          acts += '<div class="react-row">' + REACTIONS.map(function(e){
+            return '<button type="button" class="react-btn' + (myReaction === e ? " on" : "") + '" data-react="' + esc(e) + '" aria-label="رياكشن ' + esc(e) + '">' + esc(e) + '</button>';
+          }).join("") + '</div>';
           acts += '<button type="button" data-mact="reply">رد</button>';
           if (own) acts += '<button type="button" data-mact="edit">تعديل</button>';
           acts += '<button type="button" class="danger" data-mact="del">حذف</button>';
@@ -1120,7 +1205,7 @@
         return '<li class="' + (own ? 'mine' : '') + '" data-id="' + esc(m.id) + '">' +
           '<div class="chat-meta"><b>' + esc(m.senderName || "") + '</b><time>' + esc(time) + '</time>' +
           ((m.editedAt && !m.deleted) ? '<span class="edited-tag">معدّلة</span>' : '') + '</div>' +
-          body + acts + '</li>';
+          body + reactsHtml(m) + acts + '</li>';
       }).join("");
     }
     markChatSeen(messages);
@@ -1192,6 +1277,11 @@
     }
     var li = e.target.closest("li[data-id]");
     if (!li) return;
+    if (pressFired){ pressFired = false; return; }
+    var reactBtn = e.target.closest("[data-react]");
+    if (reactBtn){ setReaction(li.getAttribute("data-id"), reactBtn.getAttribute("data-react")); return; }
+    var reactChip = e.target.closest("[data-rchip]");
+    if (reactChip){ setReaction(li.getAttribute("data-id"), reactChip.getAttribute("data-rchip")); return; }
     var actBtn = e.target.closest("[data-mact]");
     if (actBtn){
       var id = li.getAttribute("data-id");
@@ -1205,6 +1295,31 @@
     Array.prototype.forEach.call(chatMessagesEl.querySelectorAll("li.open"), function(x){ x.classList.remove("open"); });
     if (!wasOpen) li.classList.add("open");
   });
+  // دوس مطول على الرسالة يفتح شريط الرياكشن والأزرار
+  var pressTimer = null, pressFired = false;
+  function openRow(li){
+    if (!li) return;
+    Array.prototype.forEach.call(chatMessagesEl.querySelectorAll("li.open"), function(x){ x.classList.remove("open"); });
+    li.classList.add("open");
+    pressFired = true;
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){}
+    setTimeout(function(){ pressFired = false; }, 700);
+  }
+  function startPress(e){
+    var li = e.target.closest("li[data-id]");
+    if (!li || !e.target.closest(".chat-bubble")) return;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function(){ openRow(li); }, 420);
+  }
+  function cancelPress(){ clearTimeout(pressTimer); }
+  chatMessagesEl.addEventListener("touchstart", startPress, { passive: true });
+  chatMessagesEl.addEventListener("touchmove", cancelPress, { passive: true });
+  chatMessagesEl.addEventListener("touchend", cancelPress);
+  chatMessagesEl.addEventListener("touchcancel", cancelPress);
+  chatMessagesEl.addEventListener("mousedown", startPress);
+  chatMessagesEl.addEventListener("mouseup", cancelPress);
+  chatMessagesEl.addEventListener("mouseleave", cancelPress);
+
   document.getElementById("replyCancel").addEventListener("click", function(){
     replyToId = "";
     renderReplyBar();
