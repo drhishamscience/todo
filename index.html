@@ -1271,7 +1271,7 @@
       var parts = [];
       for (var i = 0; i < b64.length; i += VOICE_CHUNK) parts.push(b64.slice(i, i + VOICE_CHUNK));
       if (!parts.length) throw new Error("empty");
-      if (parts.length > 8) throw new Error("big");
+      if (parts.length > 20) throw new Error("big");
       return parts.reduce(function(p, str){
         return p.then(function(list){
           return postVoiceBin(str).then(function(bin){ list.push(bin); return list; });
@@ -1312,9 +1312,10 @@
         chatSend.disabled = !chatInput.value.trim();
         setStatus("الصوت اترفع بس الرسالة لسه — هتتبعت لوحدها لما النت يرجع", true);
       });
-    }).catch(function(){
+    }).catch(function(err){
       if (voiceRec){ voiceRec.state = "ready"; showRec("ready"); }
-      setStatus("مش قادر أبعت الرسالة الصوتية — جرّب تاني", true);
+      if (err && err.message === "big") setStatus("التسجيل كبير أوي — جرّب تسجيل أقصر", true);
+      else setStatus("مش قادر أبعت الرسالة الصوتية — جرّب تاني", true);
     });
   }
   function voiceAudioEl(){
