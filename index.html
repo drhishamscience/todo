@@ -74,6 +74,30 @@
   .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c8d4dd;margin-inline-end:5px;vertical-align:1px}
   .dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e26}
   .presence{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:1px}
+  /* --- رسايل صوتية --- */
+  #chatForm[hidden]{display:none}
+  #chatMic{display:grid;place-items:center;width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:18px;line-height:1;padding:0;cursor:pointer}
+  #chatMic.rec{background:#fdeceb;color:#b42318;animation:micPulse 1.1s infinite}
+  @keyframes micPulse{50%{opacity:.45}}
+  .rec-bar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:#fdeceb;color:#b42318;font-size:13px;font-weight:700}
+  .rec-bar[hidden]{display:none}
+  .rec-bar .rec-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#d93025;animation:micPulse 1.1s infinite}
+  .rec-bar .rec-dot[hidden]{display:none}
+  .rec-bar .rec-time{font-variant-numeric:tabular-nums;min-width:36px}
+  .rec-bar .rec-grow{flex:1}
+  .rec-bar button{border:0;border-radius:9px;padding:8px 11px;font:inherit;font-weight:800;font-size:12px;cursor:pointer}
+  .rec-bar button.go{background:var(--brand);color:#fff}
+  .rec-bar button.stop{background:#fff;color:#b42318}
+  .rec-bar button.cancel{background:transparent;color:#b42318}
+  .rec-bar button[hidden]{display:none}
+  .rec-bar button:disabled{opacity:.6;cursor:default}
+  .voice{display:flex;align-items:center;gap:9px;min-width:178px}
+  .voice .play{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+  .voice .vwrap{flex:1;min-width:0}
+  .voice .vbar{height:5px;border-radius:999px;background:#d7e1e9;overflow:hidden}
+  .voice .vbar i{display:block;height:100%;width:0;background:var(--brand);border-radius:999px;transition:width .15s linear}
+  .voice .vtime{font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+  #chatMessages li.vload .voice .play{opacity:.5}
   /* --- قفل الشات --- */
   #chatLock{padding:6px 2px 12px}
   #chatLock[hidden]{display:none}
@@ -292,7 +316,16 @@
     <span class="rt" id="replyText"></span>
     <button type="button" id="replyCancel" aria-label="إلغاء الرد" title="إلغاء الرد">✕</button>
   </div>
+  <div class="rec-bar" id="recBar" hidden>
+    <span class="rec-dot" id="recDot"></span>
+    <span class="rec-time" id="recTime">0:00</span>
+    <span class="rec-grow"></span>
+    <button type="button" class="cancel" id="recCancel">إلغاء</button>
+    <button type="button" class="stop" id="recStop">إيقاف</button>
+    <button type="button" class="go" id="recSend" hidden>إرسال</button>
+  </div>
   <form id="chatForm">
+    <button type="button" id="chatMic" aria-label="تسجيل رسالة صوتية" title="رسالة صوتية"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.92V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.08A6 6 0 0 0 18 11z"/></svg></button>
     <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة" enterkeyhint="send">
     <button id="chatSend" type="submit" disabled>إرسال</button>
   </form>
@@ -350,7 +383,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-27T23:12";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2026-12-28T23:30";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -388,6 +421,13 @@
   var chatOnlineEl = document.getElementById("chatOnline");
   var replyBar = document.getElementById("replyBar");
   var replyTextEl = document.getElementById("replyText");
+  var chatMic = document.getElementById("chatMic");
+  var recBar = document.getElementById("recBar");
+  var recDot = document.getElementById("recDot");
+  var recTimeEl = document.getElementById("recTime");
+  var recCancelBtn = document.getElementById("recCancel");
+  var recStopBtn = document.getElementById("recStop");
+  var recSendBtn = document.getElementById("recSend");
 
   function esc(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -1067,6 +1107,343 @@
   }
 
 
+  // ---------- الرسايل الصوتية ----------
+  // الصوت مش بيتخزن جوه المستند المشترك: المستند محدود 100KB وبيتبعت مع كل تحديث.
+  // كل رسالة صوتية بتتقسم لصناديق JSON منفصلة على jsonstorage (~90KB لكل صندوق)،
+  // والرسالة نفسها بتحتفظ بمعرّفات الصناديق + المدة + النوع + الحجم.
+  var VOICE_CHUNK = 90000;          // أقصى طول base64 في الصندوق الواحد (حد الصندوق 100KB)
+  var VOICE_MAX_MS = 120000;        // أقصى مدة تسجيل: دقيقتين
+  var VOICE_BPS = 24000;            // معدل البِت (كلام)
+  var VOICE_KEEP_MS = 15 * 864e5;   // تجديد الصناديق قبل ما تتمسح (الصندوق بيعيش 30 يوم من آخر كتابة)
+  var voiceRec = null;              // حالة التسجيل الحالية
+  var voiceUrls = new Map();        // معرّف الرسالة -> رابط blob جاهز للتشغيل
+  var voiceNow = "";                // الرسالة الصوتية الشغالة دلوقتي
+  var voiceAudio = null;
+  var voiceKept = false;
+
+  var GLYPH_PLAY = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  var GLYPH_PAUSE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  function fmtDur(ms){
+    var s = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  function msgPreview(m){
+    if (m && m.voice) return "🎤 رسالة صوتية";
+    return String((m && m.text) || "");
+  }
+  function canRecord(){
+    return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+  function recMime(){
+    if (!window.MediaRecorder) return "";
+    var list = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+    for (var i = 0; i < list.length; i++){
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch(e){}
+    }
+    return "";
+  }
+  function showRec(state){
+    if (!recBar) return;
+    var idle = state === "idle";
+    recBar.hidden = idle;
+    if (chatForm) chatForm.hidden = !idle;
+    if (chatMic) chatMic.classList.toggle("rec", state === "rec");
+    if (recDot) recDot.hidden = state !== "rec";
+    if (recStopBtn) recStopBtn.hidden = state !== "rec";
+    if (recSendBtn){
+      recSendBtn.hidden = state === "rec" || idle;
+      recSendBtn.disabled = state === "upload";
+      recSendBtn.textContent = state === "upload" ? "بيتبعت…" : "إرسال";
+    }
+    if (recCancelBtn) recCancelBtn.hidden = state === "upload";
+  }
+  function startRecording(){
+    if (voiceRec) return;
+    if (!canRecord()){
+      setStatus("التسجيل مش متاح هنا — حدّث التطبيق أو افتح اللينك في المتصفح", true);
+      return;
+    }
+    setStatus("بيطلب إذن المايك…");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      var mime = recMime(), opts = { audioBitsPerSecond: VOICE_BPS };
+      if (mime) opts.mimeType = mime;
+      var rec;
+      try { rec = new MediaRecorder(stream, opts); }
+      catch(e){
+        try { rec = new MediaRecorder(stream); }
+        catch(e2){
+          try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e3){}
+          setStatus("التسجيل مش متاح على الجهاز ده", true);
+          return;
+        }
+      }
+      voiceRec = { state: "rec", rec: rec, stream: stream, parts: [], startTs: nowMs(), dur: 0, blob: null, size: 0, mime: rec.mimeType || mime || "audio/webm", timer: null };
+      rec.ondataavailable = function(ev){ if (ev.data && ev.data.size && voiceRec) voiceRec.parts.push(ev.data); };
+      rec.onstop = finishRecording;
+      try { rec.start(); }
+      catch(e){ cancelRecording(); setStatus("مش قادر أبدأ التسجيل — جرّب تاني", true); return; }
+      voiceRec.timer = setInterval(tickRec, 250);
+      if (recTimeEl) recTimeEl.textContent = "0:00";
+      showRec("rec");
+      setStatus("");
+    }).catch(function(err){
+      voiceRec = null;
+      showRec("idle");
+      var n = (err && err.name) || "";
+      if (n === "NotAllowedError" || n === "SecurityError") setStatus("لازم تسمح للميكروفون عشان تبعت رسالة صوتية", true);
+      else if (n === "NotFoundError") setStatus("مفيش ميكروفون متاح على الجهاز ده", true);
+      else setStatus("مش قادر أفتح الميكروفون — جرّب تاني", true);
+    });
+  }
+  function tickRec(){
+    if (!voiceRec || voiceRec.state !== "rec") return;
+    var el = nowMs() - voiceRec.startTs;
+    if (recTimeEl) recTimeEl.textContent = fmtDur(Math.min(el, VOICE_MAX_MS));
+    if (el >= VOICE_MAX_MS) stopRecording();
+  }
+  function stopRecording(){
+    if (!voiceRec || voiceRec.state !== "rec") return;
+    voiceRec.state = "stop";
+    voiceRec.dur = Math.min(nowMs() - voiceRec.startTs, VOICE_MAX_MS);
+    try { voiceRec.rec.stop(); }
+    catch(e){ finishRecording(); }
+  }
+  function finishRecording(){
+    if (!voiceRec) return;
+    clearInterval(voiceRec.timer);
+    try { voiceRec.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+    var blob = new Blob(voiceRec.parts, { type: voiceRec.mime });
+    voiceRec.blob = blob;
+    voiceRec.size = blob.size;
+    voiceRec.state = "ready";
+    if (!blob.size){
+      cancelRecording();
+      setStatus("التسجيل فاضي — جرّب تاني", true);
+      return;
+    }
+    if (recTimeEl) recTimeEl.textContent = fmtDur(voiceRec.dur);
+    showRec("ready");
+  }
+  function cancelRecording(){
+    if (voiceRec){
+      clearInterval(voiceRec.timer);
+      try { if (voiceRec.rec && voiceRec.rec.state !== "inactive") voiceRec.rec.stop(); } catch(e){}
+      try { voiceRec.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+    }
+    voiceRec = null;
+    if (recTimeEl) recTimeEl.textContent = "0:00";
+    showRec("idle");
+  }
+  function b64Of(blob){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onload = function(){
+        var s = String(fr.result || "");
+        var i = s.indexOf(",");
+        resolve(i >= 0 ? s.slice(i + 1) : s);
+      };
+      fr.onerror = function(){ reject(new Error("read")); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  // صندوق جديد للصوت: بيرجّع {id, k} والـk هو المفتاح الوحيد لتغييره بعدين
+  function postVoiceBin(str){
+    return fetch("https://jsonstorage.com/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ d: str })
+    }).then(function(r){
+      if (!r.ok) throw new Error("bin " + r.status);
+      return r.json();
+    }).then(function(j){
+      if (!j || !j.id) throw new Error("bin");
+      return { id: String(j.id), k: String(j.key || "") };
+    });
+  }
+  function sendVoice(){
+    var person = mine();
+    if (!person || !voiceRec || voiceRec.state !== "ready" || chatSending || isRemoved(me.id)) return;
+    var dur = voiceRec.dur, mime = voiceRec.mime, blob = voiceRec.blob, size = voiceRec.size;
+    voiceRec.state = "upload";
+    showRec("upload");
+    setStatus("بترفع الرسالة الصوتية…");
+    b64Of(blob).then(function(b64){
+      var parts = [];
+      for (var i = 0; i < b64.length; i += VOICE_CHUNK) parts.push(b64.slice(i, i + VOICE_CHUNK));
+      if (!parts.length) throw new Error("empty");
+      if (parts.length > 8) throw new Error("big");
+      return parts.reduce(function(p, str){
+        return p.then(function(list){
+          return postVoiceBin(str).then(function(bin){ list.push(bin); return list; });
+        });
+      }, Promise.resolve([]));
+    }).then(function(chunks){
+      var stamp = nowMs();
+      var replyRef = (replyToId && chatMsgById(replyToId)) ? idStr(replyToId) : "";
+      var message = {
+        id: uid(), senderId: me.id, senderName: person.name,
+        text: "🎤 رسالة صوتية", ts: stamp, upd: stamp,
+        voice: { d: Math.round(dur), m: mime, s: size, wr: stamp, c: chunks }
+      };
+      if (replyRef) message.replyTo = replyRef;
+      replyToId = "";
+      renderReplyBar();
+      chatSending = true;
+      chatSend.disabled = true;
+      cacheChat([message]);
+      knownMsgIds.add(idStr(message.id));
+      try { voiceUrls.set(idStr(message.id), URL.createObjectURL(blob)); } catch(e){}
+      cancelRecording();
+      writeDoc(function(doc){ mergeMessages(doc, [message]); mergeMyPerson(doc); return doc; }, function(check){
+        var list = (check.chat && Array.isArray(check.chat.messages)) ? check.chat.messages : [];
+        return list.some(function(m){ return m && idStr(m.id) === idStr(message.id); });
+      }, function(check){
+        state = adopt(check);
+        lastSig = JSON.stringify(state);
+        cacheChat(state.chat.messages);
+        chatSending = false;
+        chatSend.disabled = true;
+        render();
+        triggerPush(message);
+        setStatus("اتبعت ✓");
+        setTimeout(function(){ if (!chatSending) setStatus(""); }, 1800);
+      }, function(){
+        chatSending = false;
+        chatSend.disabled = !chatInput.value.trim();
+        setStatus("الصوت اترفع بس الرسالة لسه — هتتبعت لوحدها لما النت يرجع", true);
+      });
+    }).catch(function(){
+      if (voiceRec){ voiceRec.state = "ready"; showRec("ready"); }
+      setStatus("مش قادر أبعت الرسالة الصوتية — جرّب تاني", true);
+    });
+  }
+  function voiceAudioEl(){
+    if (voiceAudio) return voiceAudio;
+    voiceAudio = new Audio();
+    voiceAudio.preload = "auto";
+    voiceAudio.addEventListener("timeupdate", syncVoiceUI);
+    voiceAudio.addEventListener("play", syncVoiceUI);
+    voiceAudio.addEventListener("pause", syncVoiceUI);
+    voiceAudio.addEventListener("ended", syncVoiceUI);
+    return voiceAudio;
+  }
+  function voiceUrlOf(m){
+    var key = idStr(m.id);
+    if (voiceUrls.has(key)) return Promise.resolve(voiceUrls.get(key));
+    var chunks = (m.voice && Array.isArray(m.voice.c)) ? m.voice.c : [];
+    if (!chunks.length) return Promise.reject(new Error("noaudio"));
+    return chunks.reduce(function(p, ch){
+      return p.then(function(parts){
+        return fetch("https://jsonstorage.com/" + ch.id + "?t=" + Date.now(), { cache: "no-store" })
+          .then(function(r){ if (!r.ok) throw new Error("read " + r.status); return r.json(); })
+          .then(function(j){ parts.push(String((j && j.d) || "")); return parts; });
+      });
+    }, Promise.resolve([])).then(function(parts){
+      var raw = atob(parts.join(""));
+      var bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: (m.voice.m || "audio/webm") }));
+      voiceUrls.set(key, url);
+      return url;
+    });
+  }
+  function syncVoiceUI(){
+    if (!voiceNow || !chatMessagesEl) return;
+    var li = chatMessagesEl.querySelector('li[data-id="' + voiceNow + '"]');
+    if (!li) return;
+    var m = chatMsgById(voiceNow);
+    var total = (m && m.voice && Number(m.voice.d)) || 0;
+    var a = voiceAudioEl();
+    var cur = total ? Math.min((a.currentTime || 0) * 1000, total) : (a.currentTime || 0) * 1000;
+    var pct = total ? Math.min(100, (cur / total) * 100) : 0;
+    var bar = li.querySelector(".vbar i");
+    if (bar) bar.style.width = pct.toFixed(1) + "%";
+    var t = li.querySelector(".vtime");
+    if (t) t.textContent = fmtDur(cur) + " / " + fmtDur(total);
+    var btn = li.querySelector(".voice .play");
+    if (btn) btn.innerHTML = a.paused ? GLYPH_PLAY : GLYPH_PAUSE;
+  }
+  function voiceHtml(m){
+    var total = Number(m.voice && m.voice.d) || 0;
+    var active = voiceNow === idStr(m.id);
+    var a = active ? voiceAudioEl() : null;
+    var cur = active && total ? Math.min((a.currentTime || 0) * 1000, total) : 0;
+    var pct = total ? Math.min(100, (cur / total) * 100) : 0;
+    var glyph = (active && a && !a.paused) ? GLYPH_PAUSE : GLYPH_PLAY;
+    return '<div class="voice">' +
+      '<button type="button" class="play" data-voice="' + esc(m.id) + '" aria-label="تشغيل الرسالة الصوتية">' + glyph + '</button>' +
+      '<div class="vwrap">' +
+        '<div class="vbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="vtime">' + esc(active ? fmtDur(cur) + " / " + fmtDur(total) : fmtDur(total)) + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function toggleVoice(id){
+    var m = chatMsgById(id);
+    if (!m || !m.voice) return;
+    var key = idStr(id);
+    var a = voiceAudioEl();
+    if (voiceNow === key){
+      if (a.paused){ var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); }
+      else a.pause();
+      syncVoiceUI();
+      return;
+    }
+    var li = chatMessagesEl.querySelector('li[data-id="' + key + '"]');
+    if (li) li.classList.add("vload");
+    setStatus("بيحمّل الصوت…");
+    voiceUrlOf(m).then(function(url){
+      if (li) li.classList.remove("vload");
+      try { a.pause(); } catch(e){}
+      a.src = url;
+      voiceNow = key;
+      setStatus("");
+      var pr = a.play();
+      return pr && pr.catch ? pr.catch(function(){}) : null;
+    }).then(function(){ syncVoiceUI(); }).catch(function(){
+      if (li) li.classList.remove("vload");
+      setStatus("الصوت مش راضي يشتغل على الجهاز ده", true);
+    });
+  }
+  // صناديق jsonstorage المجانية بتتمسح بعد 30 يوم من آخر كتابة،
+  // فبنجدد أقدم صوتين عند فتح التطبيق عشان الرسايل القديمة تفضل شغالة.
+  function keepVoices(){
+    if (voiceKept || !me) return;
+    voiceKept = true;
+    var now = nowMs(), done = 0;
+    getChatMessages().forEach(function(m){
+      if (done >= 2 || !m || !m.voice || !Array.isArray(m.voice.c) || !m.voice.c.length) return;
+      if (now - (Number(m.voice.wr) || 0) < VOICE_KEEP_MS) return;
+      done++;
+      refreshVoice(m);
+    });
+  }
+  function refreshVoice(m){
+    var chunks = m.voice.c.slice();
+    chunks.reduce(function(p, ch){
+      return p.then(function(){
+        if (!ch || !ch.id || !ch.k) return null;
+        return fetch("https://jsonstorage.com/" + ch.id + "?t=" + Date.now(), { cache: "no-store" })
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(j){
+            if (!j || typeof j.d !== "string") return null;
+            return fetch("https://jsonstorage.com/" + ch.id, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", "X-Bin-Key": ch.k },
+              body: JSON.stringify({ d: j.d })
+            });
+          });
+      });
+    }, Promise.resolve()).then(function(){
+      var ts = nowMs();
+      var copy = JSON.parse(JSON.stringify(m));
+      copy.voice.wr = ts;
+      copy.upd = Math.max(Number(copy.upd) || 0, ts);
+      writeDoc(function(doc){ mergeMessages(doc, [copy]); return doc; }, function(){ return true; },
+        function(check){ state = adopt(check); lastSig = JSON.stringify(state); }, function(){});
+    }).catch(function(){});
+  }
+
   // ---------- shared messages ----------
 
   function getChatMessages(){
@@ -1103,14 +1480,14 @@
     if (!m || !m.replyTo) return "";
     var src = chatMsgById(m.replyTo);
     if (!src || src.deleted) return '<div class="chat-quote gone">رسالة محذوفة</div>';
-    return '<button type="button" class="chat-quote" data-goto="' + esc(src.id) + '"><b>' + esc(src.senderName || "") + '</b>' + esc(String(src.text || "").slice(0, 70)) + '</button>';
+    return '<button type="button" class="chat-quote" data-goto="' + esc(src.id) + '"><b>' + esc(src.senderName || "") + '</b>' + esc(msgPreview(src).slice(0, 70)) + '</button>';
   }
   function renderReplyBar(){
     if (!replyBar || !replyTextEl) return;
     var m = replyToId ? chatMsgById(replyToId) : null;
     if (!m || m.deleted){ replyToId = ""; }
     if (!replyToId){ replyBar.hidden = true; replyTextEl.textContent = ""; return; }
-    replyTextEl.textContent = "بترد على " + (m.senderName || "") + ": " + String(m.text || "").slice(0, 60);
+    replyTextEl.textContent = "بترد على " + (m.senderName || "") + ": " + msgPreview(m).slice(0, 60);
     replyBar.hidden = false;
   }
   var REACTIONS = ["\u2764\uFE0F", "\uD83D\uDC4D", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22"];
@@ -1188,6 +1565,8 @@
         var body;
         if (m.deleted){
           body = '<div class="chat-bubble deleted">اتحذفت الرسالة' + (m.deletedBy ? '<span class="by">حذفها ' + esc(m.deletedBy) + '</span>' : '') + '</div>';
+        } else if (m.voice){
+          body = quoteHtml(m) + '<div class="chat-bubble">' + voiceHtml(m) + '</div>';
         } else {
           body = quoteHtml(m) + '<div class="chat-bubble" dir="auto">' + esc(m.text || "") + '</div>';
         }
@@ -1198,7 +1577,7 @@
             return '<button type="button" class="react-btn' + (myReaction === e ? " on" : "") + '" data-react="' + esc(e) + '" aria-label="رياكشن ' + esc(e) + '">' + esc(e) + '</button>';
           }).join("") + '</div>';
           acts += '<button type="button" data-mact="reply">رد</button>';
-          if (own) acts += '<button type="button" data-mact="edit">تعديل</button>';
+          if (own && !m.voice) acts += '<button type="button" data-mact="edit">تعديل</button>';
           acts += '<button type="button" class="danger" data-mact="del">حذف</button>';
         }
         acts += '</div>';
@@ -1211,6 +1590,7 @@
     markChatSeen(messages);
     updateChatBadge();
     if (nearBottom) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    syncVoiceUI();
   }
 
   // كتابة تعديل/حذف رسالة: بنطبقها محليًا على طول وبنتأكد إنها وصلت
@@ -1278,6 +1658,8 @@
     var li = e.target.closest("li[data-id]");
     if (!li) return;
     if (pressFired){ pressFired = false; return; }
+    var voiceBtn = e.target.closest("[data-voice]");
+    if (voiceBtn){ toggleVoice(voiceBtn.getAttribute("data-voice")); return; }
     var reactBtn = e.target.closest("[data-react]");
     if (reactBtn){ setReaction(li.getAttribute("data-id"), reactBtn.getAttribute("data-react")); return; }
     var reactChip = e.target.closest("[data-rchip]");
@@ -1657,7 +2039,10 @@
   $setRec2.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); saveNewLock(); } });
   $setPwOff.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); turnOffLock(); } });
   $setRecOff.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); settingsRecoveryGo(); } });
-  window.addEventListener("pagehide", function(){ chatUnlocked = false; });
+  window.addEventListener("pagehide", function(){
+    chatUnlocked = false;
+    if (voiceRec && voiceRec.state !== "upload") cancelRecording();
+  });
   function sendChatMessage(text){
     var person = mine();
     if (!person || !text || chatSending || isRemoved(me.id)) return;
@@ -1704,6 +2089,11 @@
   document.getElementById("chatClose").addEventListener("click", function(){ chatDialog.close(); });
   chatDialog.addEventListener("click", function(e){ if (e.target === chatDialog) chatDialog.close(); });
   chatInput.addEventListener("input", function(){ chatSend.disabled = !chatInput.value.trim() || chatSending; });
+  if (chatMic) chatMic.addEventListener("click", startRecording);
+  if (recStopBtn) recStopBtn.addEventListener("click", stopRecording);
+  if (recSendBtn) recSendBtn.addEventListener("click", sendVoice);
+  if (recCancelBtn) recCancelBtn.addEventListener("click", function(){ cancelRecording(); setStatus(""); });
+  chatDialog.addEventListener("close", function(){ if (voiceRec && voiceRec.state !== "upload") cancelRecording(); });
   chatForm.addEventListener("submit", function(e){
     e.preventDefault();
     var text = chatInput.value.trim().slice(0, 500);
@@ -1924,6 +2314,7 @@
       grabToken();
       syncPushLock();
       beatPresence();
+      keepVoices();
       if (backfillMine()) save();
     }).catch(function(){
       setStatus("مش قادر أوصل للسيرفر — اتأكد من النت وحدّث الصفحة", true);
