@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "apk": "todo-app.apk",
-  "notes": "إصلاح قفل التطبيق عند الفتح + إشعارات فورية من فايربيز."
+  "notes": "رسايل صوتية في الشات: صلاحية الميكروفون."
 }
