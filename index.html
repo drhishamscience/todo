@@ -470,6 +470,16 @@
   </div>
   <div class="set-row">
     <div class="set-label">
+      <b>اختصار على الشاشة</b>
+      <small>زرار سريع يفتح «إضافة مهمة» على طول.</small>
+    </div>
+  </div>
+  <div class="set-actions">
+    <button type="button" id="shortcutGo">أضف اختصار</button>
+    <button type="button" id="pdfGo">تصدير PDF</button>
+  </div>
+  <div class="set-row">
+    <div class="set-label">
       <b>نسخة احتياطية</b>
       <small>نزّل مهامك وحالة السكاشن في ملف، وارجعها في أي وقت.</small>
     </div>
@@ -529,7 +539,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T15:35";
+  var BUILD = "2026-12-31T16:00";
   var EXAM = { name: "GNM-501", y: 2027, m: 0, d: 3 };   // امتحان الحد ٣ يناير ٢٠٢٧   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
@@ -1178,6 +1188,49 @@
     };
     reader.readAsText(file);
   }
+  function installShortcut(){
+    if (window.__installPrompt){
+      try { window.__installPrompt.prompt(); } catch(e){}
+      return;
+    }
+    setStatus("من قائمة المتصفح (⋮) اختار «إضافة إلى الشاشة الرئيسية»", false);
+  }
+  function exportPdf(){
+    var my = mine();
+    if (!my) return;
+    var tasks = (my.tasks || []).slice().sort(function(a, b){
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      return (a.ord || a.ts) - (b.ord || b.ts);
+    });
+    var esc2 = function(x){ return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    var rows = tasks.map(function(t){
+      var bits = [];
+      if (t.subject) bits.push(esc2(t.subject) + (t.lec ? " · " + esc2(t.lec) : ""));
+      if (t.due) bits.push(fmtDue(t.due));
+      if (t.pri && PRI[t.pri]) bits.push(PRI[t.pri]);
+      if (t.rep) bits.push(t.rep === "w" ? "أسبوعي" : "يومي");
+      return '<li class="' + (t.done ? "done" : "") + '"><span class="mk">' + (t.done ? "☑" : "☐") + '</span><span class="tx">' + esc2(t.title) + (bits.length ? '<small>' + bits.join(" · ") + '</small>' : "") + '</span></li>';
+    }).join("");
+    var doneN = tasks.filter(function(t){ return t.done; }).length;
+    var head = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مهام ' + esc2(my.name) + '</title><style>' +
+      'body{font-family:-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;margin:24px;color:#12202b}' +
+      'h1{font-size:20px;margin:0 0 4px}p.sub{color:#6b7c8c;font-size:12px;margin:0 0 18px}' +
+      'ul{list-style:none;padding:0;margin:0}li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #e3e9ee;break-inside:avoid}' +
+      'li .mk{font-size:15px}li .tx{flex:1}li small{display:block;color:#6b7c8c;font-size:11px;margin-top:2px}' +
+      'li.done .tx{text-decoration:line-through;color:#9aa8b4}' +
+      '@media print{body{margin:10mm}}' +
+      '</style></head><body onload="setTimeout(function(){window.print()},400)">';
+    var body = '<h1>مهام ' + esc2(my.name) + '</h1><p class="sub">' + tasks.length + ' مهمة · خلصت ' + doneN + ' · ' + new Date().toLocaleDateString("ar-EG") + '</p><ul>' + rows + '</ul>';
+    var tail = '</body></html>';
+    var w = null;
+    try { w = window.open("", "_blank"); } catch(e){ w = null; }
+    if (w && w.document){
+      w.document.open(); w.document.write(head + body + tail); w.document.close();
+      setStatus("افتح نافذة الطباعة واختار «حفظ كـ PDF»");
+    } else {
+      setStatus("المتصفح مش سامح بالطباعة من هنا — افتح اللينك في كروم واطبع", true);
+    }
+  }
   function statsHtml(){
     var my = mine();
     if (!my) return "";
@@ -1669,6 +1722,17 @@
     if (selSet.has(id)) selSet.delete(id); else selSet.add(id);
     render();
   }
+  function handleDeepLink(){
+    try {
+      var qs = new URLSearchParams(location.search);
+      if (qs.get("add") === "1" && me && mine()){
+        search.value = ""; renderPicker(); picker.showModal();
+      } else if (qs.get("chat") === "1" && me && mine()){
+        if (typeof openChat === "function") openChat();
+      }
+    } catch(e){}
+  }
+
   function wire(){
     var qEl = document.getElementById("taskSearch");
     if (qEl) qEl.addEventListener("input", function(){
@@ -1770,6 +1834,7 @@
     }
 
     attachGestures();
+    if (!window.__deepLinked){ window.__deepLinked = true; setTimeout(handleDeepLink, 0); }
     var sh = document.getElementById("shareBtn");
     if (sh) sh.addEventListener("click", function(){
       var url = location.href;
@@ -2677,6 +2742,9 @@
     applyTheme();
   });
   document.getElementById("backupGo").addEventListener("click", backupNow);
+  document.getElementById("shortcutGo").addEventListener("click", installShortcut);
+  document.getElementById("pdfGo").addEventListener("click", exportPdf);
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); window.__installPrompt = e; });
   document.getElementById("restoreFile").addEventListener("change", function(e){
     var f = e.target.files && e.target.files[0];
     restoreFromFile(f);
