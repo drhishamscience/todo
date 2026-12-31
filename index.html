@@ -240,6 +240,35 @@
   .exam-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:11px 13px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#0b5c56);color:#fff;box-shadow:0 6px 18px rgba(15,118,110,.25)}
   .exam-k{font-weight:800;font-size:14px}
   .exam-s{font-size:12px;opacity:.85}
+  /* أدوات القايمة: بحث وفلتر وتحديد */
+  .tools-row{display:flex;gap:8px;align-items:center;margin:2px 0 8px}
+  #taskSearch{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff}
+  #selBtn{border:0;border-radius:11px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;background:var(--brand-soft);color:var(--brand);cursor:pointer;flex:0 0 auto}
+  #selBtn.on{background:var(--brand);color:#fff}
+  .chips{display:flex;gap:6px;overflow:auto;margin:0 0 10px;padding-bottom:2px}
+  .chips button{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:6px 11px;cursor:pointer;flex:0 0 auto}
+  .chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .t-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+  .t-badges span{font-size:11px;line-height:1.2;padding:2px 6px;border-radius:7px;background:#eef2f5;color:#4a5b6a}
+  .t-badges .due.late{background:#fdecec;color:#b42318;font-weight:700}
+  .t-badges .rep{background:#eef7f4;color:#0f766e}
+  li.late .t-title{color:#b42318}
+  li.sel{background:#eaf6f4;border-radius:10px}
+  .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:#0b2a3c;color:#fff;font-size:12px}
+  .bulk b{font-weight:800}
+  .bulk button{border:0;border-radius:9px;padding:7px 9px;font:inherit;font-size:12px;font-weight:700;background:#ffffff24;color:#fff;cursor:pointer}
+  .bulk button.danger{background:#b42318}
+  /* نافذة وقت المهمة */
+  #taskDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink)}
+  #taskDialog::backdrop{background:#12202b80}
+  @media(min-width:601px){#taskDialog{inset:0;margin:auto;border-radius:20px}}
+  #taskDialog label{display:block;margin:10px 0 0;font-size:13px;font-weight:700;color:#33454f}
+  #taskDialog input,#taskDialog select{width:100%;margin-top:5px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff}
+  #taskDialog .dlg-actions{display:flex;gap:8px;margin-top:14px}
+  #taskDialog .dlg-actions button{flex:1;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;cursor:pointer;background:var(--brand);color:#fff}
+  #taskDialog .dlg-actions button.ghost{background:#eef2f5;color:#4a5b6a}
+  #taskDialog .dlg-title{font-size:13px;color:var(--muted);margin:6px 0 0;overflow-wrap:anywhere}
+
   /* مؤقت المذاكرة */
   #studyTimer{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,555px);z-index:70;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0b2a3c;color:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0b2a3c40}
   #studyTimer[hidden]{display:none}
@@ -283,6 +312,17 @@
 </div>
 
 <div id="app"></div>
+
+<dialog id="taskDialog" aria-labelledby="taskDlgHead">
+  <div class="picker-head"><h2 id="taskDlgHead">وقت المهمة</h2><button id="taskDlgClose" type="button" aria-label="اقفل">✕</button></div>
+  <p class="dlg-title" id="taskDlgTitle"></p>
+  <label>الميعاد (اختياري)<input id="taskDue" type="datetime-local"></label>
+  <label>التكرار<select id="taskRep"><option value="">بدون تكرار</option><option value="d">كل يوم</option><option value="w">كل أسبوع</option></select></label>
+  <div class="dlg-actions">
+    <button id="taskSave" type="button">حفظ</button>
+    <button id="taskClear" type="button" class="ghost">مسح الميعاد</button>
+  </div>
+</dialog>
 
 <div id="studyTimer" hidden>
   <span class="st-time" id="stTime" dir="ltr">25:00</span>
@@ -402,7 +442,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T14:25";
+  var BUILD = "2026-12-31T14:45";
   var EXAM = { name: "GNM-501", y: 2027, m: 0, d: 3 };   // امتحان الحد ٣ يناير ٢٠٢٧   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
@@ -871,10 +911,19 @@
   function render(){
     if (!me || !state.people[me.id] || isRemoved(me.id)) { renderGate(); return; }
     var my = state.people[me.id];
-    var tasks = (my.tasks || []).slice().sort(function(a, b){
+    var allTasks = (my.tasks || []).slice().sort(function(a, b){
       return (a.done === b.done) ? (a.ts - b.ts) : (a.done ? 1 : -1);
     });
-    var doneN = tasks.filter(function(t){ return t.done; }).length;
+    var doneN = allTasks.filter(function(t){ return t.done; }).length;
+    var qNorm = norm(taskQuery);
+    var tasks = allTasks.filter(function(t){
+      if (!t) return false;
+      if (taskFilter === "todo" && t.done) return false;
+      if (taskFilter === "done" && !t.done) return false;
+      if (taskFilter === "late" && !isLate(t)) return false;
+      if (qNorm && norm(t.title).indexOf(qNorm) < 0 && norm(t.subject || "").indexOf(qNorm) < 0) return false;
+      return true;
+    });
 
     $who.hidden = false;
     $who.textContent = my.name + " • تغيير";
@@ -895,20 +944,35 @@
     html += '<div class="card">';
     html += '<h2>مهامي — ' + esc(my.name) + '</h2>';
     html += '<button id="addBtn" type="button">+ إضافة مهمة</button>';
-    if (!tasks.length){
+    html += '<div class="tools-row"><input id="taskSearch" type="search" placeholder="ابحث في مهامك" value="' + esc(taskQuery) + '" autocomplete="off" aria-label="ابحث في مهامك"><button id="selBtn" type="button" class="' + (selMode ? "on" : "") + '">' + (selMode ? "خلاص" : "تحديد") + '</button></div>';
+    html += '<div class="chips">' + [["all", "الكل"], ["todo", "المتبقي"], ["done", "المخلص"], ["late", "متأخرة"]].map(function(c){
+      return '<button type="button" data-f="' + c[0] + '" class="' + (taskFilter === c[0] ? "on" : "") + '">' + c[1] + '</button>';
+    }).join("") + '</div>';
+    if (!allTasks.length){
       html += '<div class="empty">لسه مفيش مهام. اختار سكشن أو اكتب مهمة بنفسك.</div>';
+    } else if (!tasks.length){
+      html += '<div class="empty">مفيش نتائج للبحث أو الفلتر ده.</div>';
     } else {
       html += '<ul class="tasks">';
       tasks.forEach(function(t){
-        html += '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '">' +
-          '<div class="box ' + (t.done ? "on" : "") + '" role="checkbox" aria-checked="' + (t.done ? "true" : "false") + '" aria-label="' + (t.done ? "تم" : "لسه") + '" data-act="toggle">' + (t.done ? "✓" : "") + '</div>' +
-          '<div class="t" data-act="edit"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + '</div>' +
-          '<div class="acts"><button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="del" title="حذف">✕</button></div>' +
+        var sel = selSet.has(t.id);
+        var on = selMode ? sel : t.done;
+        html += '<li class="' + (t.done ? "done " : "") + (isLate(t) ? "late " : "") + (sel ? "sel" : "") + '" data-id="' + esc(t.id) + '">' +
+          '<div class="box ' + (on ? "on" : "") + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + (selMode ? (sel ? "محدد" : "مش محدد") : (t.done ? "تم" : "لسه")) + '" data-act="toggle">' + (on ? "✓" : "") + '</div>' +
+          '<div class="t" data-act="' + (selMode ? "sel" : "edit") + '"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + taskDueHtml(t) + '</div>' +
+          '<div class="acts">' + (selMode ? "" : '<button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="due" title="وقت المهمة" aria-label="وقت المهمة">🕒</button><button data-act="del" title="حذف">✕</button>') + '</div>' +
         '</li>';
       });
       html += '</ul>';
-      html += '<div class="empty" style="padding-top:10px">خلصت ' + doneN + ' من ' + tasks.length + '</div>';
     }
+    if (selMode){
+      html += '<div class="bulk"><b>' + selSet.size + '</b> محدد' +
+        '<button data-bulk="done" type="button">خلص المحدد</button>' +
+        '<button data-bulk="del" type="button" class="danger">حذف المحدد</button>' +
+        '<button data-bulk="all" type="button">تحديد الكل</button>' +
+        '<button data-bulk="off" type="button">إلغاء</button></div>';
+    }
+    if (allTasks.length) html += '<div class="empty" style="padding-top:10px">خلصت ' + doneN + ' من ' + allTasks.length + '</div>';
     html += '</div>';
 
     // progress of everyone
@@ -954,6 +1018,99 @@
     if (chatDialog.open) renderChat();
     if (picker.open) renderPicker();
   }
+
+  // ---------- بحث وفلتر وتحديد + وقت المهمة والتكرار ----------
+  var taskQuery = "";
+  var taskFilter = "all";
+  var selMode = false;
+  var selSet = new Set();
+  var dlgTaskId = null;
+  var taskDialog = document.getElementById("taskDialog");
+  var notifiedDue = {};
+  try { notifiedDue = JSON.parse(localStorage.getItem("todo_due_notified_v1") || "{}"); } catch(e){ notifiedDue = {}; }
+  function saveNotified(){ try { localStorage.setItem("todo_due_notified_v1", JSON.stringify(notifiedDue)); } catch(e){} }
+  function findTask(id){
+    var my = mine();
+    if (!my) return null;
+    return ((my.tasks || []).filter(function(x){ return x && x.id === id; })[0]) || null;
+  }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function dueLocalValue(ms){
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function fmtDue(ms){
+    try {
+      return new Date(ms).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    } catch(e){ return dueLocalValue(ms).replace("T", " "); }
+  }
+  function isLate(t){ return !!(t && !t.done && t.due && t.due < Date.now()); }
+  function taskDueHtml(t){
+    var bits = [];
+    if (t.due) bits.push('<span class="due' + (isLate(t) ? " late" : "") + '">⏰ ' + esc(fmtDue(t.due)) + '</span>');
+    if (t.rep) bits.push('<span class="rep">🔁 ' + (t.rep === "w" ? "أسبوعي" : "يومي") + '</span>');
+    return bits.length ? '<span class="t-badges">' + bits.join("") + '</span>' : "";
+  }
+  function logDone(){
+    var my = mine();
+    if (!my) return;
+    my.log = Array.isArray(my.log) ? my.log : [];
+    my.log.push(Date.now());
+    if (my.log.length > 200) my.log = my.log.slice(-200);
+  }
+  function rollRepeat(t){
+    var step = t.rep === "w" ? 7 * 864e5 : 864e5;
+    var next = (t.due || Date.now()) + step;
+    while (next <= Date.now()) next += step;
+    t.due = next;
+    t.done = false;
+    t.doneAt = null;
+    t.upd = nowMs();
+  }
+  function openTaskDialog(t){
+    if (!t) return;
+    dlgTaskId = t.id;
+    document.getElementById("taskDlgTitle").textContent = t.title;
+    document.getElementById("taskDue").value = t.due ? dueLocalValue(t.due) : "";
+    document.getElementById("taskRep").value = t.rep || "";
+    taskDialog.showModal();
+  }
+  document.getElementById("taskDlgClose").addEventListener("click", function(){ taskDialog.close(); });
+  document.getElementById("taskSave").addEventListener("click", function(){
+    var t = findTask(dlgTaskId);
+    if (!t) { taskDialog.close(); return; }
+    var v = document.getElementById("taskDue").value;
+    if (v){ var ms = new Date(v).getTime(); if (!isNaN(ms)) t.due = ms; else delete t.due; }
+    else delete t.due;
+    var r = document.getElementById("taskRep").value;
+    if (r) t.rep = r; else delete t.rep;
+    t.upd = nowMs();
+    var my = mine(); if (my) my.updated = nowMs();
+    taskDialog.close(); render(); save();
+  });
+  document.getElementById("taskClear").addEventListener("click", function(){
+    var t = findTask(dlgTaskId);
+    if (!t) { taskDialog.close(); return; }
+    delete t.due; delete t.rep; t.upd = nowMs();
+    var my = mine(); if (my) my.updated = nowMs();
+    taskDialog.close(); render(); save();
+  });
+  function checkDue(){
+    var my = mine();
+    if (!my) return;
+    var now = Date.now(), changed = false;
+    (my.tasks || []).forEach(function(t){
+      if (!t || t.done || !t.due) return;
+      var k = t.id + ":" + t.due;
+      if (t.due <= now && (now - t.due) < 8 * 3600e3 && !notifiedDue[k]){
+        notifiedDue[k] = 1; changed = true;
+        playPing(); appNotify("مهمة مستحقة", t.title);
+      }
+    });
+    if (changed) saveNotified();
+  }
+  setInterval(checkDue, 30000);
+  setTimeout(checkDue, 5000);
 
   // ---------- عدّاد الامتحان ----------
   function daysToExam(){
@@ -1164,7 +1321,67 @@
     e.target.value = "";
   });
 
+  function toggleSel(id){
+    if (selSet.has(id)) selSet.delete(id); else selSet.add(id);
+    render();
+  }
   function wire(){
+    var qEl = document.getElementById("taskSearch");
+    if (qEl) qEl.addEventListener("input", function(){
+      taskQuery = qEl.value;
+      render();
+      var el = document.getElementById("taskSearch");
+      if (el){ el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch(e){} }
+    });
+    var selBtn = document.getElementById("selBtn");
+    if (selBtn) selBtn.addEventListener("click", function(){
+      selMode = !selMode;
+      if (!selMode) selSet.clear();
+      render();
+    });
+    var chips = $app.querySelector(".chips");
+    if (chips) chips.addEventListener("click", function(e){
+      var b = e.target.closest("[data-f]");
+      if (!b) return;
+      taskFilter = b.getAttribute("data-f");
+      render();
+    });
+    var bulk = $app.querySelector(".bulk");
+    if (bulk) bulk.addEventListener("click", function(e){
+      var b = e.target.closest("[data-bulk]");
+      if (!b) return;
+      var act = b.getAttribute("data-bulk");
+      var my = mine();
+      if (!my) return;
+      if (act === "off"){ selMode = false; selSet.clear(); render(); return; }
+      if (act === "all"){
+        Array.prototype.forEach.call($app.querySelectorAll("li[data-id]"), function(li){ selSet.add(li.getAttribute("data-id")); });
+        render(); return;
+      }
+      var ids = Array.from(selSet);
+      if (!ids.length) return;
+      if (act === "done"){
+        (my.tasks || []).forEach(function(t){
+          if (!t || ids.indexOf(t.id) < 0 || t.done) return;
+          t.done = true; t.doneAt = Date.now(); t.upd = nowMs();
+          logDone();
+          if (t.rep) rollRepeat(t);
+          else {
+            var title = titleIndex.get(norm(t.title));
+            if (title){ var local = studied(); local.add(title); try { storeStudied(local); } catch(e){} }
+          }
+          if (timer && timer.id === t.id) stopTimer();
+        });
+      } else if (act === "del"){
+        if (!confirm("تحذف " + ids.length + " مهمة؟")) return;
+        ids.forEach(rememberDeleted);
+        my.tasks = (my.tasks || []).filter(function(t){ return !t || ids.indexOf(t.id) < 0; });
+        if (timer && ids.indexOf(timer.id) >= 0) stopTimer();
+      }
+      my.updated = Date.now();
+      selSet.clear();
+      render(); save();
+    });
     document.getElementById("addBtn").addEventListener("click", function(){
        search.value = ""; importStatus.textContent = "";
       renderPicker(); picker.showModal(); search.focus();
@@ -1180,19 +1397,25 @@
         var t = (my.tasks || []).filter(function(x){ return x.id === id; })[0];
         if (!t) return;
         var act = e.target.getAttribute("data-act") || (e.target.closest("[data-act]") && e.target.closest("[data-act]").getAttribute("data-act"));
+        if (selMode){ toggleSel(t.id); return; }
         if (act === "timer"){
           startTimer(t);
+        } else if (act === "due"){
+          openTaskDialog(t);
         } else if (act === "toggle"){
           t.done = !t.done;
           if (t.done && timer && timer.id === t.id) stopTimer();
           t.doneAt = t.done ? Date.now() : null;
           t.upd = nowMs();
-          var title = titleIndex.get(norm(t.title));
-          if (title) {
-            var local = studied();
-            if (t.done) local.add(title); else local.delete(title);
-            try { storeStudied(local); } catch(e) {}
+          if (!t.rep){
+            var title = titleIndex.get(norm(t.title));
+            if (title) {
+              var local = studied();
+              if (t.done) local.add(title); else local.delete(title);
+              try { storeStudied(local); } catch(e) {}
+            }
           }
+          if (t.done){ logDone(); if (t.rep) rollRepeat(t); }
           my.updated = Date.now();
           render(); save();
         } else if (act === "edit"){
