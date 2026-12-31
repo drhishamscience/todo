@@ -270,10 +270,6 @@
   .t-meta{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;letter-spacing:.2px}
   li.done .t-title{text-decoration:line-through}
 
-  /* عدّاد الامتحان */
-  .exam-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:11px 13px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#0b5c56);color:#fff;box-shadow:0 6px 18px rgba(15,118,110,.25)}
-  .exam-k{font-weight:800;font-size:14px}
-  .exam-s{font-size:12px;opacity:.85}
   /* أدوات القايمة: بحث وفلتر وتحديد */
   .tools-row{display:flex;gap:8px;align-items:center;margin:2px 0 8px}
   #taskSearch{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff}
@@ -539,8 +535,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T16:00";
-  var EXAM = { name: "GNM-501", y: 2027, m: 0, d: 3 };   // امتحان الحد ٣ يناير ٢٠٢٧   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2026-12-31T16:25";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1053,7 +1048,6 @@
     };
 
     var html = "";
-    html += examBarHtml();
     html += '<div class="card">';
     html += '<h2>مهامي — ' + esc(my.name) + '</h2>';
     html += '<button id="addBtn" type="button">+ إضافة مهمة</button>';
@@ -1402,25 +1396,6 @@
   }
   setInterval(checkDue, 30000);
   setTimeout(checkDue, 5000);
-
-  // ---------- عدّاد الامتحان ----------
-  function daysToExam(){
-    var n = new Date();
-    var today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-    var ex = new Date(EXAM.y, EXAM.m, EXAM.d);
-    return Math.round((ex - today) / 864e5);
-  }
-  function examBarHtml(){
-    var n = daysToExam();
-    if (n < 0) return "";
-    var k, s;
-    if (n === 0){ k = "الامتحان النهارده"; s = EXAM.name + " · ٣ يناير"; }
-    else if (n === 1){ k = "باقي يوم واحد"; s = EXAM.name + " · ٣ يناير"; }
-    else if (n === 2){ k = "باقي يومين"; s = EXAM.name + " · ٣ يناير"; }
-    else if (n <= 10){ k = "باقي " + n + " أيام"; s = EXAM.name + " · ٣ يناير"; }
-    else { k = "باقي " + n + " يوم"; s = EXAM.name + " · ٣ يناير"; }
-    return '<div class="exam-bar"><span class="exam-k">⏳ ' + k + '</span><span class="exam-s">' + s + '</span></div>';
-  }
 
   // ---------- مؤقت المذاكرة (٢٥ دقيقة مذاكرة / ٥ بريك) ----------
   var TIMER_LS = "todo_timer_v1";
