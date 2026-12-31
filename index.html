@@ -260,6 +260,15 @@
   .lecture-controls button{border:0;border-radius:9px;padding:8px 7px;min-height:36px;background:var(--brand-soft);color:var(--brand);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
   .lecture-controls button:disabled{background:#f1f3f6;color:#46535d;cursor:default}
   .lecture-controls .study-mark{background:transparent;color:var(--muted);font-weight:500}
+  #lectureList li{gap:8px}
+  .pick-box{width:24px;height:24px;flex:0 0 auto;border:2px solid var(--line);border-radius:7px;background:#fff;color:#fff;font:inherit;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+  .pick-box.on{background:var(--brand);border-color:var(--brand)}
+  html[data-theme="dark"] .pick-box{background:#101a24;border-color:#3a4a58}
+  html[data-theme="dark"] .pick-box.on{background:var(--brand);border-color:var(--brand)}
+  .pick-bar{display:flex;gap:8px;margin:8px 0}
+  .pick-bar button{flex:1;border:0;border-radius:11px;padding:10px;font:inherit;font-size:13px;font-weight:800;background:var(--brand-soft);color:var(--brand);cursor:pointer}
+  .pick-bar button#pickAdd{background:var(--brand);color:#fff}
+  .pick-bar button:disabled{opacity:.45;cursor:default}
   .picker-import{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
   .picker-import input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
   .picker-import{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--brand)}
@@ -320,7 +329,21 @@
   #taskDialog::backdrop{background:#12202b80}
   @media(min-width:601px){#taskDialog{inset:0;margin:auto;border-radius:20px}}
   #taskDialog label{display:block;margin:10px 0 0;font-size:13px;font-weight:700;color:#33454f}
-  #taskDialog input,#taskDialog select{width:100%;margin-top:5px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff}
+  #taskDialog{max-height:92dvh;overflow:auto}
+  #taskDialog input,#taskDialog select{width:100%;margin-top:5px;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:var(--ink);background:#fff;box-sizing:border-box}
+  #taskDialog input[type="date"]{
+    direction:ltr;text-align:left;min-height:50px;padding:12px 14px;font-size:15px;line-height:1.25;
+    -webkit-appearance:none;appearance:none;display:block;width:100%;
+  }
+  #taskDialog input[type="date"]::-webkit-datetime-edit{display:flex;gap:4px;align-items:center;padding:0}
+  #taskDialog input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer;margin:0;padding:2px 0 2px 6px}
+  #taskDialog .time-row{display:flex;gap:8px;margin-top:2px}
+  #taskDialog .time-row label{flex:1;min-width:0}
+  #taskDialog .time-row select{min-height:50px;text-align:center;text-align-last:center;font-size:15px;font-variant-numeric:tabular-nums}
+  #taskDialog .dlg-hint{margin:6px 0 0;font-size:11px;color:var(--muted)}
+  #taskDialog .dlg-echo{margin:8px 0 0;font-size:12px;font-weight:700;color:var(--brand);min-height:16px}
+  html[data-theme="dark"]{color-scheme:dark}
+  html[data-theme="dark"] #taskDialog input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.85}
   #taskDialog .dlg-actions{display:flex;gap:8px;margin-top:14px}
   #taskDialog .dlg-actions button{flex:1;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;cursor:pointer;background:var(--brand);color:#fff}
   #taskDialog .dlg-actions button.ghost{background:#eef2f5;color:#4a5b6a}
@@ -373,7 +396,13 @@
 <dialog id="taskDialog" aria-labelledby="taskDlgHead">
   <div class="picker-head"><h2 id="taskDlgHead">وقت المهمة</h2><button id="taskDlgClose" type="button" aria-label="اقفل">✕</button></div>
   <p class="dlg-title" id="taskDlgTitle"></p>
-  <label>الميعاد (اختياري)<input id="taskDue" type="datetime-local"></label>
+  <label>التاريخ (اختياري)<input id="taskDueDate" type="date" dir="ltr" lang="en-GB"></label>
+  <div class="time-row">
+    <label>الساعة<select id="taskHour" dir="ltr"></select></label>
+    <label>الدقيقة<select id="taskMin" dir="ltr"></select></label>
+  </div>
+  <p class="dlg-hint">الوقت بنظام ٢٤ ساعة — مفيش AM/PM.</p>
+  <p class="dlg-echo" id="dueEcho"></p>
   <label>التكرار<select id="taskRep"><option value="">بدون تكرار</option><option value="d">كل يوم</option><option value="w">كل أسبوع</option></select></label>
   <label>الأولوية<select id="taskPri"><option value="">عادي</option><option value="1">مهم</option><option value="2">امتحان</option><option value="3">مراجعة</option></select></label>
   <div class="dlg-actions">
@@ -401,6 +430,10 @@
   <div class="picker-head picker-sub"><h3>اختار سكشن</h3></div>
   <input id="lectureSearch" type="search" placeholder="ابحث باسم السكشن" aria-label="ابحث باسم السكشن" autocomplete="off">
   <p id="lectureResult" aria-live="polite"></p>
+  <div class="pick-bar">
+    <button type="button" id="pickAll">تحديد الكل</button>
+    <button type="button" id="pickAdd" disabled>أضف المحدد</button>
+  </div>
   <ul id="lectureList" aria-label="السكاشن"></ul>
   <p class="picker-foot">علامة المذاكرة هنا بتتحفظ في المتصفح ده بس. المهمة اللي بتضيفها بتظهر في القايمة.</p>
   <label class="picker-import">استيراد حالة المذاكرة من ملف خاص <input id="lectureImport" type="file" accept=".json,application/json"></label>
@@ -535,7 +568,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T16:25";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2026-12-31T17:20";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1240,6 +1273,7 @@
     while (counts[dayKey(d.getTime())]){ streak++; d.setDate(d.getDate() - 1); }
     return '<div class="stat-line"><span>النهاردة <b>' + todayN + '</b></span><span>آخر ٧ أيام <b>' + weekN + '</b></span><span>سلسلة <b>' + streak + '</b> يوم 🔥</span></div>';
   }
+  var picked = new Set();
   var taskQuery = "";
   var taskSort = "manual";
   var subTaskId = null;
@@ -1265,7 +1299,7 @@
   }
   function fmtDue(ms){
     try {
-      return new Date(ms).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      return new Date(ms).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     } catch(e){ return dueLocalValue(ms).replace("T", " "); }
   }
   function isLate(t){ return !!(t && !t.done && t.due && t.due < Date.now()); }
@@ -1349,22 +1383,60 @@
     t.doneAt = null;
     t.upd = nowMs();
   }
+  (function fillTimeSelects(){
+    var h = document.getElementById("taskHour"), m = document.getElementById("taskMin");
+    if (!h || !m) return;
+    var hs = [], ms = [];
+    for (var i = 0; i < 24; i++) hs.push('<option value="' + pad2(i) + '">' + pad2(i) + '</option>');
+    for (var j = 0; j < 60; j += 5) ms.push('<option value="' + pad2(j) + '">' + pad2(j) + '</option>');
+    h.innerHTML = hs.join("");
+    m.innerHTML = ms.join("");
+    h.value = "09"; m.value = "00";
+  })();
+  function dueDateValue(ms){
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dueFromFields(){
+    var dv = document.getElementById("taskDueDate").value;
+    if (!dv) return null;
+    var hh = Number(document.getElementById("taskHour").value) || 0;
+    var mm = Number(document.getElementById("taskMin").value) || 0;
+    var p = dv.split("-");
+    var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), hh, mm, 0, 0);
+    var ms = dt.getTime();
+    return isNaN(ms) ? null : ms;
+  }
+  function updateDueEcho(){
+    var el = document.getElementById("dueEcho");
+    if (!el) return;
+    var ms = dueFromFields();
+    el.textContent = ms ? ("هيتحفظ: " + fmtDue(ms)) : "من غير ميعاد";
+  }
   function openTaskDialog(t){
     if (!t) return;
     dlgTaskId = t.id;
     document.getElementById("taskDlgTitle").textContent = t.title;
-    document.getElementById("taskDue").value = t.due ? dueLocalValue(t.due) : "";
+    document.getElementById("taskDueDate").value = t.due ? dueDateValue(t.due) : "";
+    var hh = t.due ? pad2(new Date(t.due).getHours()) : "09";
+    var mm = t.due ? pad2(Math.floor(new Date(t.due).getMinutes() / 5) * 5) : "00";
+    document.getElementById("taskHour").value = hh;
+    document.getElementById("taskMin").value = mm;
     document.getElementById("taskRep").value = t.rep || "";
     document.getElementById("taskPri").value = t.pri ? String(t.pri) : "";
+    updateDueEcho();
     taskDialog.showModal();
   }
+  ["taskDueDate", "taskHour", "taskMin"].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el){ el.addEventListener("change", updateDueEcho); el.addEventListener("input", updateDueEcho); }
+  });
   document.getElementById("taskDlgClose").addEventListener("click", function(){ taskDialog.close(); });
   document.getElementById("taskSave").addEventListener("click", function(){
     var t = findTask(dlgTaskId);
     if (!t) { taskDialog.close(); return; }
-    var v = document.getElementById("taskDue").value;
-    if (v){ var ms = new Date(v).getTime(); if (!isNaN(ms)) t.due = ms; else delete t.due; }
-    else delete t.due;
+    var ms = dueFromFields();
+    if (ms) t.due = ms; else delete t.due;
     var r = document.getElementById("taskRep").value;
     if (r) t.rep = r; else delete t.rep;
     var pr = document.getElementById("taskPri").value;
@@ -1500,10 +1572,20 @@
     var remaining = LECTURES.filter(function(t){ return !completed.has(norm(t)); });
     var items = remaining.filter(function(t){ return norm(t).includes(q); });
     document.getElementById("lectureResult").textContent = remaining.length === 0 ? "خلصت كل السكاشن" : items.length ? items.length + " سكشن" : "مفيش سكاشن مطابقة.";
+    var allPicked = items.length > 0 && items.every(function(t){ return picked.has(LECTURES.indexOf(t)); });
+    var allEl = document.getElementById("pickAll");
+    if (allEl) allEl.textContent = allPicked ? "إلغاء التحديد" : "تحديد الكل";
+    var addEl = document.getElementById("pickAdd");
+    if (addEl){
+      addEl.disabled = picked.size === 0;
+      addEl.textContent = picked.size ? ("أضف المحدد (" + picked.size + ")") : "أضف المحدد";
+    }
     lectureList.innerHTML = items.map(function(t){
       var added = own.has(norm(t)), done = local.has(t), lock = added || done;
       var id = LECTURES.indexOf(t);
-      return '<li><span class="lecture-label"><bdi dir="auto">'+esc(t)+'</bdi>'+(LECTURE_SUBJECTS[t] ? '<small class="lecture-subject" dir="ltr">'+esc(LECTURE_SUBJECTS[t])+'</small>' : '')+'</span><div class="lecture-controls">'+
+      var on = picked.has(id);
+      return '<li><button type="button" class="pick-box' + (on ? " on" : "") + '" data-pick="' + id + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + esc((on ? "إلغاء تحديد: " : "تحديد: ") + t) + '">' + (on ? "✓" : "") + '</button>' +
+        '<span class="lecture-label"><bdi dir="auto">'+esc(t)+'</bdi>'+(LECTURE_SUBJECTS[t] ? '<small class="lecture-subject" dir="ltr">'+esc(LECTURE_SUBJECTS[t])+'</small>' : '')+'</span><div class="lecture-controls">'+
         '<button type="button" data-lecture="'+id+'"'+(lock?' disabled':'')+' aria-label="'+esc((added?'مضافة: ':done?'مذاكرة: ':'إضافة: ')+t)+'">'+(added?'اتضافت':done?'خلصت':'+ إضافة')+'</button>'+
         '<button type="button" class="study-mark" data-study="'+id+'" aria-label="'+esc((done?'إلغاء علامة المذاكرة: ':'علّم كمذاكرة: ')+t)+'">'+(done?'إلغاء العلامة':'ذاكرتها')+'</button></div></li>';
     }).join("");
@@ -1538,7 +1620,7 @@
     if (t.lec) bits.push(esc(t.lec));
     return '<small class="t-meta" dir="ltr">' + bits.join(" \u00b7 ") + '</small>';
   }
-  function addTask(title, lecture){
+  function makeTask(title, lecture){
     var own = mine();
     if (!own || !title) return false;
     if (lecture && (taskTitles().has(norm(title)) || studied().has(title))) return false;
@@ -1552,9 +1634,23 @@
     }
     own.tasks.push(task);
     own.updated = stamp;
+    return true;
+  }
+  function addTask(title, lecture){
+    if (!makeTask(title, lecture)) return false;
     picker.close(); render(); save();
     document.getElementById("addBtn").focus();
     return true;
+  }
+  function addPicked(){
+    if (!picked.size) return;
+    var ids = Array.from(picked);
+    var n = 0;
+    ids.forEach(function(i){ if (makeTask(LECTURES[Number(i)], true)) n++; });
+    picked.clear();
+    picker.close(); render(); save();
+    setStatus(n ? ("اتضاف " + n + " مهمة من السكاشن ✓") : "السكاشن دي متضافة عندك خلاص", n ? false : true);
+    setTimeout(function(){ setStatus(""); }, 3000);
   }
   document.getElementById("pickerClose").addEventListener("click",function(){picker.close();});
   search.addEventListener("input",renderPicker);
@@ -1563,7 +1659,21 @@
     if (addTask(manual.value.trim(),false)) manual.value = "";
     else manual.focus();
   });
+  document.getElementById("pickAll").addEventListener("click", function(){
+    var items = Array.prototype.map.call(lectureList.querySelectorAll("[data-pick]"), function(b){ return Number(b.getAttribute("data-pick")); });
+    var allPicked = items.length > 0 && items.every(function(i){ return picked.has(i); });
+    items.forEach(function(i){ if (allPicked) picked.delete(i); else picked.add(i); });
+    renderPicker();
+  });
+  document.getElementById("pickAdd").addEventListener("click", addPicked);
   lectureList.addEventListener("click",function(e){
+    var pickEl = e.target.closest("[data-pick]");
+    if (pickEl){
+      var pi = Number(pickEl.getAttribute("data-pick"));
+      if (picked.has(pi)) picked.delete(pi); else picked.add(pi);
+      renderPicker();
+      return;
+    }
     var button = e.target.closest("button");
     if (!button || button.disabled) return;
     if (button.hasAttribute("data-lecture")) addTask(LECTURES[Number(button.dataset.lecture)],true);
@@ -1771,7 +1881,7 @@
       render(); save();
     });
     document.getElementById("addBtn").addEventListener("click", function(){
-       search.value = ""; importStatus.textContent = "";
+       search.value = ""; importStatus.textContent = ""; picked.clear();
       renderPicker(); picker.showModal(); search.focus();
     });
 
