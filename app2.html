@@ -373,6 +373,14 @@
   #studyTimer button{border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;background:#ffffff24;color:#fff;cursor:pointer;flex:0 0 auto}
   #studyTimer.break{background:#7a4b0b}
 
+  #legacyBtn{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:92%;z-index:65;border:0;border-radius:999px;padding:11px 16px;background:#b26a00;color:#fff;font:inherit;font-size:13px;font-weight:800;box-shadow:0 8px 22px #0b2a3c40;cursor:pointer}
+  #legacyBtn[hidden]{display:none}
+  #legacyDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:16px;border:0;border-radius:22px 22px 0 0;color:var(--ink);max-height:90dvh;overflow:auto}
+  #legacyDialog::backdrop{background:#12202b80}
+  .legacy-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .legacy-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:inherit;cursor:pointer;text-align:start}
+  .legacy-row small{color:var(--muted);font-size:12px}
+  html[data-theme="dark"] .legacy-row{background:#101a24}
   /* شريط تنبيه تحديث الـAPK — جوه التطبيق بس */
   #updateBar{
     position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:8px;
@@ -1194,8 +1202,8 @@
     });
     html += '</div>';
 
-    html += '<button class="share" id="shareBtn">انسخ لينك القايمة وابعته لأي حد</button>';
-    html += '<div class="tip">القايمة مشتركة والتقدم بيتحدّث تلقائي. ما تحطش فيها بيانات خاصة.</div>';
+    html += '<button class="share" id="shareBtn">انسخ لينك التطبيق وابعته لأي حد</button>';
+    html += '<div class="tip">مهامك ورسايلك خاصة بأكونتك — محدش تاني بيشوفها.</div>';
 
     $app.innerHTML = html;
     wire();
@@ -3655,6 +3663,130 @@
   function triggerPush(){}
   function syncPushLock(){}
   function grabToken(){}
+
+  // ================= ترحيل بيانات النسخة القديمة =================
+  var LEGACY_URL = "https://jsonstorage.com/-HW1MwWJbDe0PM";
+  var legacyDoc = null, legacyBusy = false, legacyBtn = null;
+  function loadLegacyDoc(){
+    if (legacyDoc) return Promise.resolve(legacyDoc);
+    return fetch(LEGACY_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
+      if (!r.ok) throw new Error("legacy " + r.status);
+      return r.json();
+    }).then(function(d){
+      if (d && typeof d.d === "string"){ try { d = JSON.parse(d.d); } catch(e){} }
+      legacyDoc = d || {};
+      return legacyDoc;
+    });
+  }
+  function legacyEligible(){
+    var my = mine();
+    return !!(me && my && !my.legacyId && !legacyBusy);
+  }
+  var renderInner = render;
+  render = function(){ renderInner.apply(null, arguments); try { ensureLegacyBtn(); } catch(e){} };
+  function ensureLegacyBtn(){
+    if (legacyBtn){ legacyBtn.hidden = !legacyEligible(); return; }
+    legacyBtn = document.createElement("button");
+    legacyBtn.id = "legacyBtn";
+    legacyBtn.type = "button";
+    legacyBtn.className = "legacy-btn";
+    legacyBtn.textContent = "عندك بيانات من النسخة القديمة؟ اربطها بأكونتك";
+    legacyBtn.hidden = true;
+    legacyBtn.addEventListener("click", openLegacyDialog);
+    document.body.appendChild(legacyBtn);
+  }
+  function closeLegacyDialog(){
+    var d = document.getElementById("legacyDialog");
+    if (d) d.remove();
+  }
+  function openLegacyDialog(){
+    if (legacyBusy) return;
+    legacyBusy = true;
+    ensureLegacyBtn();
+    if (legacyBtn) legacyBtn.hidden = true;
+    loadLegacyDoc().then(function(doc){
+      var people = (doc && doc.people) || {};
+      var ids = Object.keys(people);
+      var dlg = document.createElement("dialog");
+      dlg.id = "legacyDialog";
+      var rows = ids.map(function(id){
+        var p = people[id] || {};
+        var n = (p.tasks || []).length;
+        return '<button type="button" class="legacy-row" data-old="' + esc(id) + '"><b>' + esc(p.name || "") + '</b><small>' + n + ' مهمة</small></button>';
+      }).join("");
+      dlg.innerHTML = '<div class="picker-head"><h2>مين انت في النسخة القديمة؟</h2><button type="button" id="legacyClose" aria-label="اقفل">✕</button></div>' +
+        '<p class="lock-sub">اختار اسمك القديم عشان ننقل مهامك (ومحادثاتك لو الطرف التاني عمل أكونت).</p>' +
+        '<div class="legacy-list">' + (rows || '<p class="chat-empty">مفيش بيانات قديمة.</p>') + '</div>' +
+        '<p class="lock-err" id="legacyErr" role="alert"></p>';
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      document.getElementById("legacyClose").addEventListener("click", function(){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); });
+      dlg.addEventListener("click", function(e){ if (e.target === dlg){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); } });
+      dlg.addEventListener("click", function(e){
+        var row = e.target.closest("[data-old]");
+        if (!row) return;
+        var oldId = row.getAttribute("data-old");
+        var p = people[oldId] || {};
+        if (!confirm("ننقل بيانات «" + (p.name || "") + "» لأكونتك؟")) return;
+        importLegacy(oldId, p, doc);
+      });
+    }).catch(function(){
+      legacyBusy = false;
+      ensureLegacyBtn();
+      setStatus("مش قادر أجيب البيانات القديمة — جرّب تاني", true);
+    });
+  }
+  function importLegacy(oldId, oldPerson, doc){
+    var my = mine();
+    if (!my) return;
+    var uid = myUid();
+    var now = nowMs();
+    my.legacyId = oldId;
+    my.tasks = Array.isArray(my.tasks) ? my.tasks : [];
+    var have = {};
+    my.tasks.forEach(function(t){ if (t && t.title) have[norm(t.title)] = 1; });
+    var added = 0;
+    (oldPerson.tasks || []).forEach(function(t){
+      if (!t || !t.title || have[norm(t.title)]) return;
+      var copy = JSON.parse(JSON.stringify(t));
+      copy.id = uid();
+      copy.ts = Number(t.ts) || now;
+      copy.upd = now;
+      if (!copy.ord) copy.ord = copy.ts;
+      my.tasks.push(copy);
+      have[norm(copy.title)] = 1;
+      added++;
+    });
+    // محادثات: رسايل بيني وبين أي حد تاني عنده أكونت
+    var msgs = (doc && doc.chat && doc.chat.messages) || [];
+    var legacyToUid = {};
+    Object.keys(state.people || {}).forEach(function(k){
+      var p = state.people[k];
+      if (p && p.legacyId) legacyToUid[String(p.legacyId)] = k;
+    });
+    var chatAdded = 0;
+    msgs.forEach(function(m){
+      if (!m || !m.dm || m.dm.length !== 2) return;
+      if (m.dm.indexOf(String(oldId)) === -1) return;
+      var otherOld = m.dm[0] === String(oldId) ? m.dm[1] : m.dm[0];
+      var peerUid = legacyToUid[String(otherOld)];
+      if (!peerUid) return;
+      var copy = JSON.parse(JSON.stringify(m));
+      copy.id = uid();
+      copy.dm = [uid, peerUid].sort();
+      copy.senderId = String(m.senderId) === String(oldId) ? uid : peerUid;
+      copy.upd = nowMs();
+      state.chat = state.chat || { messages: [] };
+      state.chat.messages.push(copy);
+      chatAdded++;
+    });
+    my.updated = nowMs();
+    closeLegacyDialog();
+    legacyBusy = false;
+    render(); save();
+    setStatus("اتنقل " + added + " مهمة" + (chatAdded ? (" و" + chatAdded + " رسالة") : "") + " ✓");
+    setTimeout(function(){ setStatus(""); }, 4000);
+  }
 
   boot();
 
