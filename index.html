@@ -17,6 +17,37 @@
     --bg:#f2f5f7; --card:#ffffff; --ink:#12202b; --muted:#6b7c8c;
     --line:#e3e9ee; --brand:#0f766e; --brand-soft:#e6f4f1; --done:#9aa8b4;
   }
+  html[data-theme="dark"]{
+    --bg:#0e1620; --card:#17222d; --ink:#e6eef5; --muted:#93a4b3;
+    --line:#26313d; --brand:#2dd4bf; --brand-soft:#12332f; --done:#5b6b7a;
+  }
+  html[data-theme="dark"] #taskSearch,
+  html[data-theme="dark"] .chips button,
+  html[data-theme="dark"] #chatInput,
+  html[data-theme="dark"] #taskDialog input,
+  html[data-theme="dark"] #taskDialog select,
+  html[data-theme="dark"] #subForm input,
+  html[data-theme="dark"] #settingsDialog input,
+  html[data-theme="dark"] #lectureSearch,
+  html[data-theme="dark"] #nameIn{background:#101a24;color:var(--ink);border-color:var(--line)}
+  html[data-theme="dark"] .chat-bubble{background:#1e2a36}
+  html[data-theme="dark"] #chatMessages li.mine .chat-bubble{background:#12332f}
+  html[data-theme="dark"] .t-badges span{background:#22303d;color:#b9c8d5}
+  html[data-theme="dark"] .t-badges .due.late{background:#3a1d1d;color:#ff9b90}
+  html[data-theme="dark"] .t-badges .pri1{background:#3a1d1d;color:#ff9b90}
+  html[data-theme="dark"] .t-badges .pri2{background:#3a2c14;color:#ffc46b}
+  html[data-theme="dark"] .t-badges .pri3{background:#17243a;color:#8fb6ff}
+  html[data-theme="dark"] .acts button{color:#7f92a1}
+  html[data-theme="dark"] #app ul.tasks li.dragging{background:#1d2a36}
+  html[data-theme="dark"] .chat-actions button{background:#22303d;color:#c6d3df}
+  html[data-theme="dark"] .box{border-color:#3a4a58}
+  html[data-theme="dark"] .bar{background:#22303d}
+  html[data-theme="dark"] .stat-line{color:#c6d3df}
+  html[data-theme="dark"] .share{background:#1b2833;color:#e6eef5;border:1px solid var(--line)}
+  html[data-theme="dark"] .chat-quote{background:#1e2a36;color:#c6d3df}
+  html[data-theme="dark"] .react-chip{background:#22303d;color:#c6d3df}
+  html[data-theme="dark"] .add input,html[data-theme="dark"] .gate input{background:#101a24;color:var(--ink)}
+  html[data-theme="dark"] .set-file{background:#22303d;color:#c6d3df}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
@@ -138,6 +169,9 @@
   #lockSetup input:focus,#lockOffAsk input:focus{border-color:var(--brand);outline:none}
   #lockSetup button,#lockOffAsk button{width:100%;border:0;border-radius:11px;background:var(--brand);color:#fff;font:inherit;font-weight:800;padding:12px;cursor:pointer}
   #lockOffAsk .lock-link{background:transparent;color:var(--brand);font-weight:700;font-size:13px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+  #settingsDialog .set-actions{display:flex;gap:8px;margin:0 0 12px}
+  #settingsDialog .set-actions button,#settingsDialog .set-file{flex:1;text-align:center;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;background:var(--brand);color:#fff;cursor:pointer}
+  #settingsDialog .set-file{background:#eef2f5;color:#41525f}
   #settingsDialog .lock-err{color:#b42318;font-size:13px;min-height:18px;margin:6px 0 0;font-weight:700}
   #settingsDialog .lock-note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.6}
   #settingsDialog .lock-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.6}
@@ -282,6 +316,9 @@
   #subForm{display:flex;gap:7px;margin-top:12px}
   #subForm input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
   #subForm button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:800;background:var(--brand);color:#fff;cursor:pointer}
+  /* إحصائيات */
+  .stat-line{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#41525f;margin-top:4px}
+  .stat-line b{font-weight:800;color:var(--ink)}
   /* نافذة وقت المهمة */
   #taskDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink)}
   #taskDialog::backdrop{background:#12202b80}
@@ -426,6 +463,24 @@
   <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات">✕</button></div>
   <div class="set-row">
     <div class="set-label">
+      <b>الوضع الليلي</b>
+      <small>ثيم داكن أريح للعين بالليل.</small>
+    </div>
+    <label class="switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label>
+  </div>
+  <div class="set-row">
+    <div class="set-label">
+      <b>نسخة احتياطية</b>
+      <small>نزّل مهامك وحالة السكاشن في ملف، وارجعها في أي وقت.</small>
+    </div>
+  </div>
+  <div class="set-actions">
+    <button type="button" id="backupGo">تنزيل نسخة</button>
+    <label class="set-file" for="restoreFile">استرجاع من ملف</label>
+    <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="set-row">
+    <div class="set-label">
       <b>قفل الشات</b>
       <small>يطلب باسورد كل مرة تفتح التطبيق وتدخل الشات.</small>
     </div>
@@ -474,7 +529,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T15:10";
+  var BUILD = "2026-12-31T15:35";
   var EXAM = { name: "GNM-501", y: 2027, m: 0, d: 3 };   // امتحان الحد ٣ يناير ٢٠٢٧   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
@@ -697,6 +752,15 @@
       if (!prev || (Number(t.upd || t.ts) || 0) >= (Number(prev.upd || prev.ts) || 0)) byId.set(idStr(t.id), t);
     });
     remote.tasks = Array.from(byId.values()).sort(function(a, b){ return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+    var logSeen = {};
+    var logMerged = [];
+    (Array.isArray(remote.log) ? remote.log : []).concat(Array.isArray(my.log) ? my.log : []).forEach(function(ms){
+      var n = Number(ms);
+      if (!n || logSeen[n]) return;
+      logSeen[n] = 1; logMerged.push(n);
+    });
+    logMerged.sort(function(a, b){ return a - b; });
+    remote.log = logMerged.slice(-200);
     remote.updated = Math.max(Number(remote.updated) || 0, Number(my.updated) || 0) || nowMs();
     doc.people[me.id] = remote;
     return doc;
@@ -1021,7 +1085,7 @@
       if (b === me.id) return 1;
       return (state.people[a].joined || 0) - (state.people[b].joined || 0);
     });
-    html += '<div class="card"><h2>التقدم</h2>';
+    html += '<div class="card"><h2>التقدم</h2>' + statsHtml();
     if (!ids.length){
       html += '<div class="empty">لسه محدش دخل.</div>';
     }
@@ -1059,6 +1123,76 @@
   }
 
   // ---------- بحث وفلتر وتحديد + وقت المهمة والتكرار ----------
+  function applyTheme(){
+    var dark = false;
+    try { dark = localStorage.getItem("todo_theme") === "dark"; } catch(e){}
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    var cb = document.getElementById("themeToggle");
+    if (cb) cb.checked = dark;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0e1620" : "#0f766e");
+  }
+  function backupNow(){
+    var my = mine();
+    if (!my) return;
+    var data = { app: "todo", version: 1, exported: new Date().toISOString(), name: my.name,
+      tasks: my.tasks || [], log: my.log || [], marks: Array.from(studied()) };
+    try {
+      var blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "todo-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} }, 5000);
+      setStatus("النسخة اتنزلت ✓");
+    } catch(e){ setStatus("مش قادر أعمل النسخة", true); }
+  }
+  function restoreFromFile(file){
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var d = JSON.parse(String(reader.result));
+        if (!d || d.app !== "todo" || !Array.isArray(d.tasks)) throw new Error("bad");
+        var my = mine();
+        if (!my) return;
+        if (!confirm("الاسترجاع هيستبدل مهامك الحالية بـ " + d.tasks.length + " مهمة من الملف. نكمل؟")) return;
+        var keepIds = {};
+        d.tasks.forEach(function(t){ if (t && t.id) keepIds[idStr(t.id)] = 1; });
+        (my.tasks || []).forEach(function(t){ if (t && t.id && !keepIds[idStr(t.id)]) rememberDeleted(t.id); });
+        my.tasks = d.tasks.filter(function(t){ return t && t.title; }).map(function(t){
+          var c = JSON.parse(JSON.stringify(t));
+          if (!c.id) c.id = uid();
+          if (!c.ts) c.ts = Date.now();
+          if (!c.ord) c.ord = c.ts;
+          return c;
+        });
+        if (Array.isArray(d.log)) my.log = d.log.slice(-200);
+        if (Array.isArray(d.marks)){ try { storeStudied(new Set(d.marks)); } catch(e){} }
+        my.updated = Date.now();
+        render(); save();
+        setTimeout(function(){ save(); }, 900);
+        setStatus("اترجعت ✓");
+      } catch(e){ setStatus("الملف مش نسخة صالحة", true); }
+    };
+    reader.readAsText(file);
+  }
+  function statsHtml(){
+    var my = mine();
+    if (!my) return "";
+    var log = Array.isArray(my.log) ? my.log : [];
+    function dayKey(ms){ var d = new Date(ms); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    var counts = {};
+    log.forEach(function(ms){ if (ms) { var k = dayKey(ms); counts[k] = (counts[k] || 0) + 1; } });
+    var todayN = counts[dayKey(Date.now())] || 0;
+    var weekStart = Date.now() - 6 * 864e5;
+    var weekN = log.filter(function(ms){ return ms >= weekStart; }).length;
+    var streak = 0, d = new Date();
+    if (!counts[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);
+    while (counts[dayKey(d.getTime())]){ streak++; d.setDate(d.getDate() - 1); }
+    return '<div class="stat-line"><span>النهاردة <b>' + todayN + '</b></span><span>آخر ٧ أيام <b>' + weekN + '</b></span><span>سلسلة <b>' + streak + '</b> يوم 🔥</span></div>';
+  }
   var taskQuery = "";
   var taskSort = "manual";
   var subTaskId = null;
@@ -1311,6 +1445,7 @@
   document.getElementById("stStop").addEventListener("click", function(){ stopTimer(); });
   loadTimerState();
   renderTimer();
+  applyTheme();
   if (timer && !timer.paused) timerInt = setInterval(tickTimer, 1000);
 
   var picker = document.getElementById("lecturePicker");
@@ -2537,6 +2672,17 @@
     });
   }
   if ($setBtn) $setBtn.addEventListener("click", openSettings);
+  document.getElementById("themeToggle").addEventListener("change", function(e){
+    try { localStorage.setItem("todo_theme", e.target.checked ? "dark" : "light"); } catch(err){}
+    applyTheme();
+  });
+  document.getElementById("backupGo").addEventListener("click", backupNow);
+  document.getElementById("restoreFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    restoreFromFile(f);
+    e.target.value = "";
+  });
+  applyTheme();
   document.getElementById("settingsClose").addEventListener("click", function(){ try { settingsDialog.close(); } catch(e){} });
   settingsDialog.addEventListener("click", function(e){ if (e.target === settingsDialog){ try { settingsDialog.close(); } catch(err){} } });
   $lockToggle.addEventListener("change", function(){
