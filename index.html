@@ -236,6 +236,18 @@
   .t-meta{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;letter-spacing:.2px}
   li.done .t-title{text-decoration:line-through}
 
+  /* عدّاد الامتحان */
+  .exam-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:11px 13px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#0b5c56);color:#fff;box-shadow:0 6px 18px rgba(15,118,110,.25)}
+  .exam-k{font-weight:800;font-size:14px}
+  .exam-s{font-size:12px;opacity:.85}
+  /* مؤقت المذاكرة */
+  #studyTimer{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,555px);z-index:70;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0b2a3c;color:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0b2a3c40}
+  #studyTimer[hidden]{display:none}
+  #studyTimer .st-t{flex:1;min-width:0;font-size:12px;line-height:1.3;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #studyTimer .st-time{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px;direction:ltr;flex:0 0 auto}
+  #studyTimer button{border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;background:#ffffff24;color:#fff;cursor:pointer;flex:0 0 auto}
+  #studyTimer.break{background:#7a4b0b}
+
   /* شريط تنبيه تحديث الـAPK — جوه التطبيق بس */
   #updateBar{
     position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:8px;
@@ -271,6 +283,13 @@
 </div>
 
 <div id="app"></div>
+
+<div id="studyTimer" hidden>
+  <span class="st-time" id="stTime" dir="ltr">25:00</span>
+  <span class="st-t" id="stTitle"></span>
+  <button type="button" id="stPause">إيقاف</button>
+  <button type="button" id="stStop" aria-label="إنهاء المؤقت" title="إنهاء">✕</button>
+</div>
 <dialog id="lecturePicker" aria-labelledby="pickerTitle">
   <div class="picker-head"><h2 id="pickerTitle">إضافة مهمة</h2><button id="pickerClose" aria-label="اقفل الاختيار">✕</button></div>
   <form id="manualForm" class="add"><input id="newTask" aria-label="اسم المهمة" placeholder="اكتب مهمة بنفسك" maxlength="140" enterkeyhint="done"><button>إضافة</button></form>
@@ -383,7 +402,8 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T14:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2026-12-31T14:25";
+  var EXAM = { name: "GNM-501", y: 2027, m: 0, d: 3 };   // امتحان الحد ٣ يناير ٢٠٢٧   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -871,6 +891,7 @@
     };
 
     var html = "";
+    html += examBarHtml();
     html += '<div class="card">';
     html += '<h2>مهامي — ' + esc(my.name) + '</h2>';
     html += '<button id="addBtn" type="button">+ إضافة مهمة</button>';
@@ -882,7 +903,7 @@
         html += '<li class="' + (t.done ? "done" : "") + '" data-id="' + esc(t.id) + '">' +
           '<div class="box ' + (t.done ? "on" : "") + '" role="checkbox" aria-checked="' + (t.done ? "true" : "false") + '" aria-label="' + (t.done ? "تم" : "لسه") + '" data-act="toggle">' + (t.done ? "✓" : "") + '</div>' +
           '<div class="t" data-act="edit"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + '</div>' +
-          '<div class="acts"><button data-act="del" title="حذف">✕</button></div>' +
+          '<div class="acts"><button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="del" title="حذف">✕</button></div>' +
         '</li>';
       });
       html += '</ul>';
@@ -933,6 +954,103 @@
     if (chatDialog.open) renderChat();
     if (picker.open) renderPicker();
   }
+
+  // ---------- عدّاد الامتحان ----------
+  function daysToExam(){
+    var n = new Date();
+    var today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    var ex = new Date(EXAM.y, EXAM.m, EXAM.d);
+    return Math.round((ex - today) / 864e5);
+  }
+  function examBarHtml(){
+    var n = daysToExam();
+    if (n < 0) return "";
+    var k, s;
+    if (n === 0){ k = "الامتحان النهارده"; s = EXAM.name + " · ٣ يناير"; }
+    else if (n === 1){ k = "باقي يوم واحد"; s = EXAM.name + " · ٣ يناير"; }
+    else if (n === 2){ k = "باقي يومين"; s = EXAM.name + " · ٣ يناير"; }
+    else if (n <= 10){ k = "باقي " + n + " أيام"; s = EXAM.name + " · ٣ يناير"; }
+    else { k = "باقي " + n + " يوم"; s = EXAM.name + " · ٣ يناير"; }
+    return '<div class="exam-bar"><span class="exam-k">⏳ ' + k + '</span><span class="exam-s">' + s + '</span></div>';
+  }
+
+  // ---------- مؤقت المذاكرة (٢٥ دقيقة مذاكرة / ٥ بريك) ----------
+  var TIMER_LS = "todo_timer_v1";
+  var TIMER_FOCUS = 25 * 60000, TIMER_BREAK = 5 * 60000;
+  var timer = null, timerInt = null;
+  var stBar = document.getElementById("studyTimer");
+  var stTime = document.getElementById("stTime");
+  var stTitle = document.getElementById("stTitle");
+  var stPause = document.getElementById("stPause");
+  function saveTimerState(){
+    try {
+      if (!timer) localStorage.removeItem(TIMER_LS);
+      else localStorage.setItem(TIMER_LS, JSON.stringify({ id: timer.id, title: timer.title, phase: timer.phase, endsAt: timer.endsAt, remain: timer.remain, paused: timer.paused }));
+    } catch(e){}
+  }
+  function loadTimerState(){
+    try {
+      var raw = localStorage.getItem(TIMER_LS);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || !d.id) return;
+      var t = { id: d.id, title: String(d.title || ""), phase: d.phase === "break" ? "break" : "focus", endsAt: Number(d.endsAt) || 0, remain: Number(d.remain) || 0, paused: !!d.paused };
+      if (!t.paused && t.endsAt && t.endsAt < Date.now()) return;
+      timer = t;
+    } catch(e){ timer = null; }
+  }
+  function fmtLeft(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60);
+    return (m < 10 ? "0" : "") + m + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60);
+  }
+  function leftMs(){ return timer.paused ? timer.remain : Math.max(0, timer.endsAt - Date.now()); }
+  function renderTimer(){
+    if (!timer){ stBar.hidden = true; if (timerInt){ clearInterval(timerInt); timerInt = null; } return; }
+    stBar.hidden = false;
+    stBar.classList.toggle("break", timer.phase === "break");
+    stTitle.textContent = (timer.phase === "break" ? "بريك: " : "مذاكرة: ") + timer.title;
+    stTime.textContent = fmtLeft(leftMs());
+    stPause.textContent = timer.paused ? "استكمال" : "إيقاف";
+  }
+  function appNotify(title, body){
+    try {
+      if (window.AndroidNotify && typeof window.AndroidNotify.show === "function") window.AndroidNotify.show(title, body, muted ? "1" : "0");
+    } catch(e){}
+  }
+  function tickTimer(){
+    if (!timer){ renderTimer(); return; }
+    if (!timer.paused && Date.now() >= timer.endsAt){
+      if (timer.phase === "focus"){
+        timer.phase = "break"; timer.endsAt = Date.now() + TIMER_BREAK; timer.remain = 0;
+        playPing(); appNotify("خلصت ٢٥ دقيقة مذاكرة", "خد بريك ٥ دقايق");
+      } else {
+        playPing(); appNotify("خلص البريك", "يلا نكمّل");
+        timer = null; saveTimerState(); renderTimer(); return;
+      }
+      saveTimerState();
+    }
+    renderTimer();
+  }
+  function startTimer(task){
+    if (!task) return;
+    timer = { id: task.id, title: task.title, phase: "focus", endsAt: Date.now() + TIMER_FOCUS, remain: 0, paused: false };
+    saveTimerState(); renderTimer();
+    if (!timerInt) timerInt = setInterval(tickTimer, 1000);
+    unlockAudio();
+  }
+  function stopTimer(){ timer = null; saveTimerState(); renderTimer(); }
+  function pauseToggle(){
+    if (!timer) return;
+    if (timer.paused){ timer.endsAt = Date.now() + timer.remain; timer.paused = false; }
+    else { timer.remain = Math.max(0, timer.endsAt - Date.now()); timer.paused = true; }
+    saveTimerState(); renderTimer();
+  }
+  stPause.addEventListener("click", pauseToggle);
+  document.getElementById("stStop").addEventListener("click", function(){ stopTimer(); });
+  loadTimerState();
+  renderTimer();
+  if (timer && !timer.paused) timerInt = setInterval(tickTimer, 1000);
 
   var picker = document.getElementById("lecturePicker");
   var search = document.getElementById("lectureSearch");
@@ -1062,8 +1180,11 @@
         var t = (my.tasks || []).filter(function(x){ return x.id === id; })[0];
         if (!t) return;
         var act = e.target.getAttribute("data-act") || (e.target.closest("[data-act]") && e.target.closest("[data-act]").getAttribute("data-act"));
-        if (act === "toggle"){
+        if (act === "timer"){
+          startTimer(t);
+        } else if (act === "toggle"){
           t.done = !t.done;
+          if (t.done && timer && timer.id === t.id) stopTimer();
           t.doneAt = t.done ? Date.now() : null;
           t.upd = nowMs();
           var title = titleIndex.get(norm(t.title));
