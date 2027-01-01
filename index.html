@@ -88,6 +88,8 @@
   #chatBack[hidden]{display:none}
   #chatList{margin:4px 0 0}
   #chatList[hidden]{display:none}
+  .new-chat{width:100%;border:1.5px dashed #cfe0dc;background:#f7fbfa;color:var(--brand);border-radius:12px;padding:10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;margin:2px 0 8px}
+  html[data-theme="dark"] .new-chat{background:#14211c;border-color:#2b4a44}
   .chat-row{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
   .chat-row:active{background:#eef2f5}
   html[data-theme="dark"] .chat-row:active{background:#22303d}
@@ -371,6 +373,14 @@
   #studyTimer button{border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;background:#ffffff24;color:#fff;cursor:pointer;flex:0 0 auto}
   #studyTimer.break{background:#7a4b0b}
 
+  #legacyBtn{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:92%;z-index:65;border:0;border-radius:999px;padding:11px 16px;background:#b26a00;color:#fff;font:inherit;font-size:13px;font-weight:800;box-shadow:0 8px 22px #0b2a3c40;cursor:pointer}
+  #legacyBtn[hidden]{display:none}
+  #legacyDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:16px;border:0;border-radius:22px 22px 0 0;color:var(--ink);max-height:90dvh;overflow:auto}
+  #legacyDialog::backdrop{background:#12202b80}
+  .legacy-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .legacy-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:inherit;cursor:pointer;text-align:start}
+  .legacy-row small{color:var(--muted);font-size:12px}
+  html[data-theme="dark"] .legacy-row{background:#101a24}
   /* شريط تنبيه تحديث الـAPK — جوه التطبيق بس */
   #updateBar{
     position:sticky; top:0; z-index:60; display:flex; align-items:center; gap:8px;
@@ -507,6 +517,15 @@
   <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات">✕</button></div>
   <div class="set-row">
     <div class="set-label">
+      <b>الأكونت</b>
+      <small id="accLine">—</small>
+    </div>
+  </div>
+  <div class="set-actions">
+    <button type="button" id="logoutGo" style="background:#fdeceb;color:#b42318">خروج من الأكونت</button>
+  </div>
+  <div class="set-row">
+    <div class="set-label">
       <b>الوضع الليلي</b>
       <small>ثيم داكن أريح للعين بالليل.</small>
     </div>
@@ -573,6 +592,9 @@
 </dialog>
 <div class="status" id="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   "use strict";
@@ -583,7 +605,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2026-12-31T18:15";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T12:45";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -794,6 +816,7 @@
     if (!remote || typeof remote !== "object") remote = { id: me.id, name: my.name, joined: my.joined || nowMs(), tasks: [] };
     remote.id = me.id;
     remote.name = my.name;
+    remote.legacyId = remote.legacyId || my.legacyId || "";
     remote.joined = remote.joined || my.joined || nowMs();
     var byId = new Map();
     (Array.isArray(remote.tasks) ? remote.tasks : []).forEach(function(t){
@@ -1148,13 +1171,13 @@
     html += '</div>';
 
     // progress of everyone
-    var ids = Object.keys(state.people).filter(function(k){ return state.people[k] && state.people[k].id; });
+    var ids = (me && state.people[me.id]) ? [me.id] : [];
     ids.sort(function(a, b){
       if (a === me.id) return -1;
       if (b === me.id) return 1;
       return (state.people[a].joined || 0) - (state.people[b].joined || 0);
     });
-    html += '<div class="card"><h2>التقدم</h2>' + statsHtml();
+    html += '<div class="card"><h2>تقدمي</h2>' + statsHtml();
     if (!ids.length){
       html += '<div class="empty">لسه محدش دخل.</div>';
     }
@@ -1180,8 +1203,8 @@
     });
     html += '</div>';
 
-    html += '<button class="share" id="shareBtn">انسخ لينك القايمة وابعته لأي حد</button>';
-    html += '<div class="tip">القايمة مشتركة والتقدم بيتحدّث تلقائي. ما تحطش فيها بيانات خاصة.</div>';
+    html += '<button class="share" id="shareBtn">انسخ لينك التطبيق وابعته لأي حد</button>';
+    html += '<div class="tip">مهامك ورسايلك خاصة بأكونتك — محدش تاني بيشوفها.</div>';
 
     $app.innerHTML = html;
     wire();
@@ -2454,11 +2477,12 @@
       if (ta !== tb) return tb - ta;
       return String(a.person.name || "").localeCompare(String(b.person.name || ""), "ar");
     });
+    var newBtn = '<button type="button" id="newChatBtn" class="new-chat">+ شات جديد بيوزر نيم</button>';
     if (!peers.length){
-      chatListEl.innerHTML = '<p class="chat-empty">لسه محدش تاني في التطبيق.</p>';
+      chatListEl.innerHTML = newBtn + '<p class="chat-empty">لسه محدش تاني في التطبيق.</p>';
       return;
     }
-    chatListEl.innerHTML = peers.map(function(row){
+    chatListEl.innerHTML = newBtn + peers.map(function(row){
       var last = row.last;
       var preview = !last ? "ابدأ الكلام" : (last.deleted ? "رسالة محذوفة" : (last.voice ? "🎤 رسالة صوتية" : String(last.text || "")));
       var un = dmUnread(row.id, row.msgs);
@@ -2484,6 +2508,7 @@
     try { chatInput.focus(); } catch(e){}
   }
   if (chatListEl) chatListEl.addEventListener("click", function(e){
+    if (e.target.closest("#newChatBtn")){ openChatByUsername(); return; }
     var row = e.target.closest("[data-peer]");
     if (row) openThread(row.getAttribute("data-peer"));
   });
@@ -2861,6 +2886,8 @@
   }
   function openSettings(){
     if (!me || !state.people[me.id]) return;
+    var acc = document.getElementById("accLine");
+    if (acc) acc.textContent = "@" + ((me && me.username) || me.name || "");
     refreshSettings();
     try { settingsDialog.showModal(); } catch(e){}
   }
@@ -2946,6 +2973,7 @@
     try { localStorage.setItem("todo_theme", e.target.checked ? "dark" : "light"); } catch(err){}
     applyTheme();
   });
+  document.getElementById("logoutGo").addEventListener("click", doLogout);
   document.getElementById("backupGo").addEventListener("click", backupNow);
   document.getElementById("shortcutGo").addEventListener("click", installShortcut);
   document.getElementById("pdfGo").addEventListener("click", exportPdf);
@@ -3295,7 +3323,479 @@
     });
   }
 
+  // ================= Firebase: أكونتات + Firestore =================
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyARSKCiyzATkp_trKGyhrL3U0hyCAw0xe0",
+    authDomain: "hisham-todo-70902.firebaseapp.com",
+    projectId: "hisham-todo-70902",
+    storageBucket: "hisham-todo-70902.firebasestorage.app",
+    messagingSenderId: "428610476014",
+    appId: "1:428610476014:web:cf5dc6a280d19979c260ff"
+  };
+  var EMAIL_DOMAIN = "hisham-todo.app";
+  var authMode = "login";
+  var fbAuth = null, fbDb = null, fbUser = null, fbUnsub = [], fbDebounce = null;
+  try {
+    if (window.firebase){
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+    }
+  } catch(e){}
+
+  function myUid(){ return fbUser ? fbUser.uid : ""; }
+  function unameToEmail(u){ return String(u || "").trim().toLowerCase() + "@" + EMAIL_DOMAIN; }
+  function validUname(u){ return /^[a-z0-9_.]{3,20}$/.test(String(u || "")); }
+  function sha256hex(s){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s))).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function authErr(msg){ var el = document.getElementById("authErr"); if (el) el.textContent = msg || ""; }
+  function fbScheduleRender(){
+    if (fbDebounce) clearTimeout(fbDebounce);
+    fbDebounce = setTimeout(function(){ fbDebounce = null; if (!saving) render(); }, 250);
+  }
+
+  function renderGate(){
+    $who.hidden = true;
+    $chat.hidden = true;
+    if ($setBtn) $setBtn.hidden = true;
+    if ($sound) $sound.hidden = true;
+    if (!fbAuth){
+      $app.innerHTML = '<div class="card gate"><h2>مش قادر أفتح التطبيق</h2><p>مكتبة Firebase مش محمّلة. اتأكد من النت وحدّث الصفحة.</p></div>';
+      return;
+    }
+    var html = '<div class="card gate">';
+    if (authMode === "login"){
+      html += '<h2>تسجيل الدخول</h2>' +
+        '<p>ادخل باليوزر نيم والباسورد بتوعك.</p>' +
+        '<input id="authU" type="text" dir="ltr" autocomplete="username" placeholder="username" maxlength="20">' +
+        '<input id="authP" type="password" dir="ltr" autocomplete="current-password" placeholder="password" maxlength="64">' +
+        '<button id="authGo" type="button">دخول</button>' +
+        '<p class="gate-alt">معندكش أكونت؟ <button type="button" id="authSwitch" class="gate-link">اعمل أكونت</button></p>' +
+        '<p class="gate-note">نسيت الباسورد؟ كلّم هشام ومعاك كود الاسترجاع بتاعك.</p>' +
+        '<p class="gate-note">لو كنت بتستخدم التطبيق قبل كده: اعمل أكونت جديد بنفس اسمك القديم، وبعدها اضغط «عندك بيانات من النسخة القديمة» وهتلاقي مهامك.</p>';
+    } else {
+      html += '<h2>أكونت جديد</h2>' +
+        '<p>يوزر نيم بحروف إنجليزي وأرقام، وباسورد، وكود استرجاع تحتفظ بيه.</p>' +
+        '<input id="authU" type="text" dir="ltr" autocomplete="username" placeholder="username" maxlength="20">' +
+        '<input id="authP" type="password" dir="ltr" autocomplete="new-password" placeholder="password (٦ على الأقل)" maxlength="64">' +
+        '<input id="authP2" type="password" dir="ltr" autocomplete="new-password" placeholder="تأكيد الباسورد" maxlength="64">' +
+        '<input id="authR" type="text" dir="ltr" autocomplete="off" placeholder="كود استرجاع (٤ على الأقل)" maxlength="32">' +
+        '<button id="authGo" type="button">إنشاء الأكونت</button>' +
+        '<p class="gate-alt">عندك أكونت؟ <button type="button" id="authSwitch" class="gate-link">دخول</button></p>';
+    }
+    html += '<p class="lock-err" id="authErr" role="alert"></p></div>';
+    $app.innerHTML = html;
+    var go = document.getElementById("authGo");
+    var sw = document.getElementById("authSwitch");
+    if (sw) sw.addEventListener("click", function(){ authMode = authMode === "login" ? "register" : "login"; renderGate(); });
+    if (go) go.addEventListener("click", function(){
+      if (authMode === "login") doLogin(); else doRegister();
+    });
+    ["authU", "authP", "authP2", "authR"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "login") doLogin(); else doRegister(); } });
+    });
+  }
+
+  function doLogin(){
+    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var p = document.getElementById("authP").value || "";
+    if (!validUname(u)){ authErr("اليوزر نيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
+    if (p.length < 6){ authErr("الباسورد ٦ حروف على الأقل"); return; }
+    authErr("");
+    setStatus("بيدخل…");
+    fbAuth.signInWithEmailAndPassword(unameToEmail(u), p).then(function(){
+      setStatus("");
+    }).catch(function(err){
+      setStatus("");
+      var c = (err && err.code) || "";
+      if (c === "auth/user-not-found" || c === "auth/invalid-email") authErr("مفيش أكونت باليوزر نيم ده");
+      else if (c === "auth/wrong-password" || c === "auth/invalid-credential") authErr("الباسورد غلط");
+      else if (c === "auth/too-many-requests") authErr("محاولات كتير — استنى شوية وجرب تاني");
+      else authErr("مش قادر أدخل: " + c);
+    });
+  }
+
+  function doRegister(){
+    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var p = document.getElementById("authP").value || "";
+    var p2 = document.getElementById("authP2").value || "";
+    var r = (document.getElementById("authR").value || "").trim();
+    if (!validUname(u)){ authErr("اليوزر نيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
+    if (p.length < 6){ authErr("الباسورد ٦ حروف على الأقل"); return; }
+    if (p !== p2){ authErr("الباسوردين مش زي بعض"); return; }
+    if (r.length < 4){ authErr("كود الاسترجاع ٤ خانات على الأقل"); return; }
+    authErr("");
+    setStatus("بيعمل الأكونت…");
+    fbDb.collection("usernames").doc(u).get().then(function(snap){
+      if (snap.exists) throw new Error("taken");
+      return fbAuth.createUserWithEmailAndPassword(unameToEmail(u), p);
+    }).then(function(cred){
+      var uid = cred.user.uid;
+      var now = Date.now();
+      return sha256hex(r).then(function(rh){
+        return Promise.all([
+          fbDb.collection("users").doc(uid).set({ username: u, name: u, joined: now, updated: now, tasks: [], log: [], recoveryHash: rh }, { merge: true }),
+          fbDb.collection("directory").doc(uid).set({ username: u, name: u }, { merge: true }),
+          fbDb.collection("usernames").doc(u).set({ uid: uid }, { merge: false })
+        ]);
+      });
+    }).then(function(){
+      setStatus("");
+    }).catch(function(err){
+      setStatus("");
+      var m = (err && err.message) || "";
+      var c = (err && err.code) || "";
+      if (m === "taken") authErr("اليوزر نيم ده محجوز — جرّب واحد تاني");
+      else if (c === "auth/email-already-in-use") authErr("اليوزر نيم ده محجوز — جرّب واحد تاني");
+      else if (c === "auth/weak-password") authErr("الباسورد ضعيف — ٦ حروف على الأقل");
+      else authErr("مش قادر أعمل الأكونت: " + (c || m));
+    });
+  }
+
+  function doLogout(){
+    if (!confirm("تخرج من الأكونت؟")) return;
+    try { localStorage.removeItem(LS_ID); localStorage.removeItem(LS_NAME); } catch(e){}
+    if (fbAuth) fbAuth.signOut().then(function(){ chatPeer = ""; });
+  }
+
+  // ---- طبقة التخزين: Firestore بدل المستند المفتوح ----
+  function loadBin(){
+    if (!fbUser) return Promise.reject(new Error("no-auth"));
+    var uid = fbUser.uid;
+    return Promise.all([
+      fbDb.collection("users").doc(uid).get(),
+      fbDb.collection("directory").get(),
+      fbDb.collection("presence").get(),
+      fbDb.collection("chats").where("members", "array-contains", uid).get()
+    ]).then(function(res){
+      var mineDoc = res[0].exists ? (res[0].data() || {}) : {};
+      var people = {};
+      people[uid] = {
+        id: uid, name: mineDoc.name || mineDoc.username || (me && me.name) || "",
+        username: mineDoc.username || "",
+        joined: mineDoc.joined || nowMs(), updated: mineDoc.updated || nowMs(),
+        tasks: Array.isArray(mineDoc.tasks) ? mineDoc.tasks : [],
+        log: Array.isArray(mineDoc.log) ? mineDoc.log : [],
+        legacyId: mineDoc.legacyId || ""
+      };
+      res[1].forEach(function(d){
+        var v = d.data() || {};
+        if (d.id === uid) return;
+        people[d.id] = { id: d.id, name: v.name || v.username || "", username: v.username || "", legacyId: v.legacyId || "", joined: 0, updated: 0, tasks: [] };
+      });
+      var presence = {};
+      res[2].forEach(function(d){ presence[d.id] = d.data() || {}; });
+      var messages = [];
+      res[3].forEach(function(d){
+        var v = d.data() || {};
+        (Array.isArray(v.msgs) ? v.msgs : []).forEach(function(m){ if (m && m.id) messages.push(m); });
+      });
+      messages.sort(function(a, b){ return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+      return { v: 1, people: people, chat: { messages: messages }, removed: [], push: {}, presence: presence, t: nowMs() };
+    });
+  }
+
+  function putBin(obj){
+    if (!fbUser) return Promise.reject(new Error("no-auth"));
+    var uid = fbUser.uid;
+    var my = (obj.people && obj.people[uid]) || {};
+    var now = nowMs();
+    var writes = [];
+    writes.push(fbDb.collection("users").doc(uid).set({
+      name: my.name || (me && me.name) || "",
+      username: my.username || (me && me.username) || "",
+      tasks: Array.isArray(my.tasks) ? my.tasks : [],
+      log: Array.isArray(my.log) ? my.log.slice(-200) : [],
+      joined: my.joined || now,
+      legacyId: my.legacyId || null,
+      updated: now
+    }, { merge: true }));
+    writes.push(fbDb.collection("directory").doc(uid).set({
+      username: my.username || (me && me.username) || "",
+      name: my.name || (me && me.name) || "",
+      legacyId: my.legacyId || null
+    }, { merge: true }));
+    var byChat = {};
+    ((obj.chat && obj.chat.messages) || []).forEach(function(m){
+      if (!m || !Array.isArray(m.dm) || m.dm.length !== 2) return;
+      if (m.dm.indexOf(uid) === -1) return;
+      var cid = m.dm.slice().sort().join("_");
+      (byChat[cid] = byChat[cid] || []).push(m);
+    });
+    Object.keys(byChat).forEach(function(cid){
+      var ref = fbDb.collection("chats").doc(cid);
+      var incoming = byChat[cid];
+      writes.push(fbDb.runTransaction(function(tx){
+        return tx.get(ref).then(function(snap){
+          var cur = (snap.exists && Array.isArray(snap.data().msgs)) ? snap.data().msgs : [];
+          var map = {};
+          cur.forEach(function(m){ if (m && m.id) map[String(m.id)] = m; });
+          incoming.forEach(function(m){
+            var k = String(m.id), prev = map[k];
+            if (!prev || (Number(m.upd || 0) >= Number(prev.upd || 0))) map[k] = m;
+          });
+          var msgs = Object.keys(map).map(function(k){ return map[k]; })
+            .sort(function(a, b){ return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+          if (msgs.length > 400) msgs = msgs.slice(-400);
+          tx.set(ref, { members: cid.split("_"), msgs: msgs, updated: Date.now() }, { merge: true });
+          return true;
+        });
+      }));
+    });
+    return Promise.all(writes).then(function(){ return true; });
+  }
+
+  function beatPresence(){
+    if (!fbUser) return;
+    var ts = nowMs();
+    var nm = (mine() && mine().name) || (me && me.name) || "";
+    state.presence = state.presence || {};
+    state.presence[fbUser.uid] = { ts: ts, n: nm };
+    fbDb.collection("presence").doc(fbUser.uid).set({ ts: ts, n: nm }, { merge: true }).catch(function(){});
+  }
+
+  function attachFirestore(){
+    fbUnsub.forEach(function(f){ try { f(); } catch(e){} });
+    fbUnsub = [];
+    if (!fbUser) return;
+    var uid = fbUser.uid;
+    fbUnsub.push(fbDb.collection("users").doc(uid).onSnapshot(function(snap){
+      if (!snap.exists) return;
+      var d = snap.data() || {};
+      var my = state.people[uid] || (state.people[uid] = { id: uid, tasks: [], log: [] });
+      my.name = d.name || my.name;
+      my.username = d.username || my.username;
+      my.tasks = Array.isArray(d.tasks) ? d.tasks : [];
+      my.log = Array.isArray(d.log) ? d.log : [];
+      my.legacyId = d.legacyId || my.legacyId || "";
+      fbScheduleRender();
+    }));
+    fbUnsub.push(fbDb.collection("directory").onSnapshot(function(snap){
+      snap.forEach(function(doc){
+        if (doc.id === uid) return;
+        var v = doc.data() || {};
+        var p = state.people[doc.id] || (state.people[doc.id] = { id: doc.id, tasks: [], joined: 0, updated: 0 });
+        p.name = v.name || v.username || p.name || "";
+        p.username = v.username || p.username || "";
+        p.legacyId = v.legacyId || p.legacyId || "";
+      });
+      fbScheduleRender();
+    }));
+    fbUnsub.push(fbDb.collection("presence").onSnapshot(function(snap){
+      var pres = {};
+      snap.forEach(function(doc){ pres[doc.id] = doc.data() || {}; });
+      state.presence = pres;
+      fbScheduleRender();
+    }));
+    fbUnsub.push(fbDb.collection("chats").where("members", "array-contains", uid).onSnapshot(function(snap){
+      var messages = [];
+      snap.forEach(function(doc){
+        var v = doc.data() || {};
+        (Array.isArray(v.msgs) ? v.msgs : []).forEach(function(m){ if (m && m.id) messages.push(m); });
+      });
+      messages.sort(function(a, b){ return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+      var fresh = messages.filter(function(m){ return !knownMsgIds.has(idStr(m.id)) && m.senderId !== uid; });
+      state.chat = { messages: messages };
+      seedKnown(messages);
+      cacheChat(messages);
+      if (fresh.length) androidNotify(fresh);
+      fbScheduleRender();
+      if (chatDialog.open) renderChat();
+    }));
+  }
+
+  function boot(){
+    if (!fbAuth){ render(); return; }
+    setStatus("بيحمّل…");
+    updateSoundBtn();
+    fbAuth.onAuthStateChanged(function(u){
+      fbUser = u;
+      if (!u){
+        me = null;
+        state = { v: 1, people: {}, chat: { messages: [] }, removed: [], push: {}, presence: {} };
+        try { localStorage.removeItem(LS_ID); localStorage.removeItem(LS_NAME); } catch(e){}
+        setStatus("");
+        render();
+        return;
+      }
+      fbDb.collection("users").doc(u.uid).get().then(function(snap){
+        var d = snap.exists ? (snap.data() || {}) : {};
+        var uname = d.username || (u.email || "").split("@")[0];
+        me = { id: u.uid, name: d.name || uname, username: uname };
+        try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
+        return loadBin();
+      }).then(function(raw){
+        state = adopt(raw);
+        lastSig = JSON.stringify(state);
+        cacheChat(state.chat.messages);
+        seedKnown(state.chat.messages);
+        setStatus("");
+        render();
+        attachFirestore();
+        beatPresence();
+        scheduleBeat();
+        keepVoices();
+        if (backfillMine()) save();
+      }).catch(function(err){
+        setStatus("مش قادر أحمّل بياناتك — " + ((err && err.message) || ""), true);
+        render();
+      });
+    });
+  }
+
+  // شات جديد بيوزر نيم
+  function openChatByUsername(){
+    var u = prompt("يوزر نيم اللي عايز تكلمه:");
+    if (!u) return;
+    var un = String(u).trim().toLowerCase().replace(/^@/, "");
+    if (!validUname(un)){ setStatus("يوزر نيم مش صحيح", true); return; }
+    fbDb.collection("usernames").doc(un).get().then(function(snap){
+      if (!snap.exists){ setStatus("مفيش حد باليوزر نيم ده", true); return; }
+      var uid = snap.data().uid;
+      if (uid === myUid()){ setStatus("ده أكونتك", true); return; }
+      if (!state.people[uid]) state.people[uid] = { id: uid, name: un, tasks: [], joined: 0, updated: 0 };
+      openChatGuarded();
+      openThread(uid);
+    }).catch(function(){ setStatus("مش قادر أدور على اليوزر نيم", true); });
+  }
+
+  // إعادة تعريف الدوال القديمة اللي كانت بتتكلم مع المستند المفتوح
+  function refresh(){ fbScheduleRender(); }
+  function schedulePoll(){}
+  function pollDelay(){ return 0; }
+  function triggerPush(){}
+  function syncPushLock(){}
+  function grabToken(){}
+
+  // ================= ترحيل بيانات النسخة القديمة =================
+  var LEGACY_URL = "https://jsonstorage.com/-HW1MwWJbDe0PM";
+  var legacyDoc = null, legacyBusy = false, legacyBtn = null;
+  function loadLegacyDoc(){
+    if (legacyDoc) return Promise.resolve(legacyDoc);
+    return fetch(LEGACY_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
+      if (!r.ok) throw new Error("legacy " + r.status);
+      return r.json();
+    }).then(function(d){
+      if (d && typeof d.d === "string"){ try { d = JSON.parse(d.d); } catch(e){} }
+      legacyDoc = d || {};
+      return legacyDoc;
+    });
+  }
+  function legacyEligible(){
+    var my = mine();
+    return !!(me && my && !my.legacyId && !legacyBusy);
+  }
+  var renderInner = render;
+  render = function(){ renderInner.apply(null, arguments); try { ensureLegacyBtn(); } catch(e){} };
+  function ensureLegacyBtn(){
+    if (legacyBtn){ legacyBtn.hidden = !legacyEligible(); return; }
+    legacyBtn = document.createElement("button");
+    legacyBtn.id = "legacyBtn";
+    legacyBtn.type = "button";
+    legacyBtn.className = "legacy-btn";
+    legacyBtn.textContent = "عندك بيانات من النسخة القديمة؟ اربطها بأكونتك";
+    legacyBtn.hidden = true;
+    legacyBtn.addEventListener("click", openLegacyDialog);
+    document.body.appendChild(legacyBtn);
+  }
+  function closeLegacyDialog(){
+    var d = document.getElementById("legacyDialog");
+    if (d) d.remove();
+  }
+  function openLegacyDialog(){
+    if (legacyBusy) return;
+    legacyBusy = true;
+    ensureLegacyBtn();
+    if (legacyBtn) legacyBtn.hidden = true;
+    loadLegacyDoc().then(function(doc){
+      var people = (doc && doc.people) || {};
+      var ids = Object.keys(people);
+      var dlg = document.createElement("dialog");
+      dlg.id = "legacyDialog";
+      var rows = ids.map(function(id){
+        var p = people[id] || {};
+        var n = (p.tasks || []).length;
+        return '<button type="button" class="legacy-row" data-old="' + esc(id) + '"><b>' + esc(p.name || "") + '</b><small>' + n + ' مهمة</small></button>';
+      }).join("");
+      dlg.innerHTML = '<div class="picker-head"><h2>مين انت في النسخة القديمة؟</h2><button type="button" id="legacyClose" aria-label="اقفل">✕</button></div>' +
+        '<p class="lock-sub">اختار اسمك القديم عشان ننقل مهامك (ومحادثاتك لو الطرف التاني عمل أكونت).</p>' +
+        '<div class="legacy-list">' + (rows || '<p class="chat-empty">مفيش بيانات قديمة.</p>') + '</div>' +
+        '<p class="lock-err" id="legacyErr" role="alert"></p>';
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      document.getElementById("legacyClose").addEventListener("click", function(){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); });
+      dlg.addEventListener("click", function(e){ if (e.target === dlg){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); } });
+      dlg.addEventListener("click", function(e){
+        var row = e.target.closest("[data-old]");
+        if (!row) return;
+        var oldId = row.getAttribute("data-old");
+        var p = people[oldId] || {};
+        importLegacy(oldId, p, doc);
+      });
+    }).catch(function(){
+      legacyBusy = false;
+      ensureLegacyBtn();
+      setStatus("مش قادر أجيب البيانات القديمة — جرّب تاني", true);
+    });
+  }
+  function importLegacy(oldId, oldPerson, doc){
+    var my = mine();
+    if (!my) return;
+    var myId = myUid();
+    var now = nowMs();
+    my.legacyId = oldId;
+    my.tasks = Array.isArray(my.tasks) ? my.tasks : [];
+    var have = {};
+    my.tasks.forEach(function(t){ if (t && t.title) have[norm(t.title)] = 1; });
+    var added = 0;
+    (oldPerson.tasks || []).forEach(function(t){
+      if (!t || !t.title || have[norm(t.title)]) return;
+      var copy = JSON.parse(JSON.stringify(t));
+      copy.id = uid();
+      copy.ts = Number(t.ts) || now;
+      copy.upd = now;
+      if (!copy.ord) copy.ord = copy.ts;
+      my.tasks.push(copy);
+      have[norm(copy.title)] = 1;
+      added++;
+    });
+    // محادثات: رسايل بيني وبين أي حد تاني عنده أكونت
+    var msgs = (doc && doc.chat && doc.chat.messages) || [];
+    var legacyToUid = {};
+    Object.keys(state.people || {}).forEach(function(k){
+      var p = state.people[k];
+      if (p && p.legacyId) legacyToUid[String(p.legacyId)] = k;
+    });
+    var chatAdded = 0;
+    msgs.forEach(function(m){
+      if (!m || !m.dm || m.dm.length !== 2) return;
+      if (m.dm.indexOf(String(oldId)) === -1) return;
+      var otherOld = m.dm[0] === String(oldId) ? m.dm[1] : m.dm[0];
+      var peerUid = legacyToUid[String(otherOld)];
+      if (!peerUid) return;
+      var copy = JSON.parse(JSON.stringify(m));
+      copy.id = uid();
+      copy.dm = [myId, peerUid].sort();
+      copy.senderId = String(m.senderId) === String(oldId) ? myId : peerUid;
+      copy.upd = nowMs();
+      state.chat = state.chat || { messages: [] };
+      state.chat.messages.push(copy);
+      chatAdded++;
+    });
+    my.updated = nowMs();
+    closeLegacyDialog();
+    legacyBusy = false;
+    render(); save();
+    setStatus("اتنقل " + added + " مهمة" + (chatAdded ? (" و" + chatAdded + " رسالة") : "") + " ✓");
+    setTimeout(function(){ setStatus(""); }, 4000);
+  }
+
   boot();
+
 })();
 </script>
 <script>
