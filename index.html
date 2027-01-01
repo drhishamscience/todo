@@ -249,6 +249,13 @@
     width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;
     font-size:16px;padding:14px;font-family:inherit;cursor:pointer
   }
+  details.mini-wrap{margin-top:8px}
+  details.mini-wrap>summary{cursor:pointer;font-size:12px;color:var(--brand);font-weight:700;list-style:none;padding:4px 0}
+  details.mini-wrap>summary::-webkit-details-marker{display:none}
+  details.mini-wrap>summary::before{content:"▾ ";font-size:11px}
+  details.mini-wrap[open]>summary::before{content:"▴ "}
+  ul.plain.mini{margin:4px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:1.55;max-height:190px;overflow:auto}
+  ul.plain.mini li{display:flex;gap:6px;padding:2px 0}
   .gate .gbtn{background:#fff;color:#1f2937;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
   .gate .gbtn svg{width:18px;height:18px;flex:none}
   .gate .or{font-size:12px;color:var(--muted);margin:12px 0 0}
@@ -673,7 +680,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T22:20";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T22:35";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1243,7 +1250,7 @@
       if (b === me.id) return 1;
       return (state.people[a].joined || 0) - (state.people[b].joined || 0);
     });
-    html += '<div class="card"><h2>تقدمي</h2>' + statsHtml() + partnerProgressInline();
+    html += '<div class="card"><h2>تقدمي</h2>' + statsHtml() + myTasksMini() + partnerProgressInline();
     if (!ids.length){
       html += '<div class="empty">لسه محدش دخل.</div>';
     }
@@ -4336,12 +4343,13 @@
       return tx.get(ref).then(function(snap){
         if (!snap.exists) return false;
         var d = snap.data() || {};
+        var tasks = d.tasks || {};
+        tasks[uid] = copy;
         var names = d.names || {};
         names[uid] = (my && my.name) || "";
         var stats = d.stats || {};
         stats[uid] = myStats() || {};
-        // مفيش مشاركة لمهام الطرف التاني — التقدم بس
-        tx.set(ref, { tasks: {}, names: names, stats: stats, updated: Date.now() }, { merge: true });
+        tx.set(ref, { tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).catch(function(){ return false; });
@@ -4448,11 +4456,13 @@
       return tx.get(ref).then(function(snap){
         if (!snap.exists) return false;
         var d = snap.data() || {};
+        var tasks = d.tasks || {};
+        tasks[myUid()] = mirroredTasks();
         var names = d.names || {};
         names[myUid()] = (my && my.name) || "";
         var stats = d.stats || {};
         stats[myUid()] = myStats() || {};
-        tx.set(ref, { status: "active", tasks: {}, names: names, stats: stats, updated: Date.now() }, { merge: true });
+        tx.set(ref, { status: "active", tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).then(function(){ setStatus("المشاركة اتفعلت ✓"); })
@@ -4490,6 +4500,24 @@
     html += '<p class="lock-err" id="linkErr" role="alert"></p></div>';
     return html;
   }
+  function miniTaskList(tasks){
+    var arr = (tasks || []).filter(function(t){ return t && t.title; });
+    if (!arr.length) return '<div class="empty" style="padding:4px 0;font-size:12px">مفيش مهام.</div>';
+    var sorted = arr.slice().sort(function(a, b){
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      return (Number(a.ord || a.ts) || 0) - (Number(b.ord || b.ts) || 0);
+    });
+    return '<ul class="plain mini">' + sorted.map(function(t){
+      return '<li><span class="mk">' + (t.done ? "✅" : "⬜") + '</span><span' + (t.done ? ' style="opacity:.6"' : '') + '>' + esc(String(t.title).slice(0, 80)) + '</span></li>';
+    }).join("") + '</ul>';
+  }
+  function myTasksMini(){
+    var my = mine();
+    if (!my) return "";
+    var arr = Array.isArray(my.tasks) ? my.tasks : [];
+    if (!arr.length) return "";
+    return '<details class="mini-wrap"><summary>مهامي (' + arr.length + ')</summary>' + miniTaskList(arr) + '</details>';
+  }
   function partnerProgressInline(){
     var p = partnerUid();
     if (!p) return "";
@@ -4504,6 +4532,9 @@
     if (st) out += '<div class="stat-line"><span>النهاردة <b>' + (Number(st.today) || 0) + '</b></span><span>آخر ٧ أيام <b>' +
       (Number(st.week) || 0) + '</b></span><span>سلسلة <b>' + (Number(st.streak) || 0) + '</b> يوم 🔥</span></div>';
     if (!total) out += '<div class="empty" style="padding:6px 0">لسه مفيش تقدم مسجّل.</div>';
+    var l = myLink();
+    var arr = (l && l.tasks && l.tasks[p]) || [];
+    if (arr.length) out += '<details class="mini-wrap"><summary>مهام ' + esc(nm) + ' (' + arr.length + ')</summary>' + miniTaskList(arr) + '</details>';
     return out + '</div>';
   }
   function partnerProgressHtml(){
