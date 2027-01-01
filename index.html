@@ -622,7 +622,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T16:55";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T17:05";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -4093,20 +4093,22 @@
       if (otherUid === myUid()) throw new Error("ده الأكونت بتاعك");
       var id = pairId(myUid(), otherUid);
       var ref = fbDb.collection("links").doc(id);
-      return ref.get().then(function(ex){
-        if (ex.exists) throw new Error("فيه مشاركة أو طلب بالفعل");
-        var tasks = {}; tasks[myUid()] = mirroredTasks();
-        var names = {}; names[myUid()] = my.name || "";
-        return ref.set({ members: [myUid(), otherUid].sort(), status: "pending", requestedBy: myUid(),
-                         tasks: tasks, names: names, createdAt: Date.now(), updated: Date.now() });
-      });
+      // مفيش قراءة قبل الإنشاء: مستند مش موجود مالوش قراءة، والقواعد بتمنع الكتابة
+      // فوق مشاركة موجودة (status: pending مسموح بس عند الإنشاء).
+      var tasks = {}; tasks[myUid()] = mirroredTasks();
+      var names = {}; names[myUid()] = my.name || "";
+      return ref.set({ members: [myUid(), otherUid].sort(), status: "pending", requestedBy: myUid(),
+                       tasks: tasks, names: names, stats: (function(){ var o={}; o[myUid()] = myStats() || {}; return o; })(),
+                       createdAt: Date.now(), updated: Date.now() });
     }).then(function(){
       linkBusy = false;
       setStatus("اتبعت الطلب ✓");
       var el = document.getElementById("linkUser"); if (el) el.value = "";
     }).catch(function(err){
       linkBusy = false;
-      linkErr((err && err.message) || "مش قادر أبعت الطلب");
+      var c = (err && err.code) || "";
+      if (c === "permission-denied") linkErr("فيه مشاركة أو طلب بالفعل مع الشخص ده");
+      else linkErr((err && err.message) || "مش قادر أبعت الطلب");
     });
   }
   function acceptLink(){
