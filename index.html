@@ -246,6 +246,10 @@
     width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;
     font-size:16px;padding:14px;font-family:inherit;cursor:pointer
   }
+  .gate .gbtn{background:#fff;color:#1f2937;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+  .gate .gbtn svg{width:18px;height:18px;flex:none}
+  .gate .or{font-size:12px;color:var(--muted);margin:12px 0 0}
+  .gate .gate-out{background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;padding:6px;margin-top:8px;cursor:pointer;text-decoration:underline}
   .share{
     width:100%;border:1.5px dashed #cfe0dc;background:#f7fbfa;color:var(--brand);border-radius:12px;
     padding:11px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;margin-top:2px
@@ -545,6 +549,13 @@
     <button type="button" class="set-edit" id="dispSave">تعديل</button>
   </div>
   <p class="lock-err" id="dispErr" role="alert"></p>
+  <div class="set-row" id="googleRow" hidden>
+    <div class="set-label">
+      <b>ربط الأكونت بجوجل</b>
+      <small id="googleLine">—</small>
+    </div>
+    <button type="button" class="set-edit" id="googleLink">ربط</button>
+  </div>
   <div class="set-row">
     <div class="set-label">
       <b>الوضع الليلي</b>
@@ -626,7 +637,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T19:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T19:40";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -2941,6 +2952,7 @@
     if (dLine) dLine.textContent = my0.name || "—";
     var dnErr = document.getElementById("dispErr");
     if (dnErr) dnErr.textContent = "";
+    try { refreshGoogleRow(); } catch(e){}
     refreshSettings();
     try { settingsDialog.showModal(); } catch(e){}
   }
@@ -3076,6 +3088,34 @@
     });
   }
   document.getElementById("dispSave").addEventListener("click", changeDisplayName);
+  document.getElementById("googleLink").addEventListener("click", linkGoogle);
+  function refreshGoogleRow(){
+    var row = document.getElementById("googleRow");
+    var line = document.getElementById("googleLine");
+    if (!row) return;
+    if (!fbUser){ row.hidden = true; return; }
+    if (isGoogleUser(fbUser)){ row.hidden = false; if (line) line.textContent = "مربوط ✓ — تقدر تدخل بجوجل على نفس الأكونت"; row.querySelector("button").hidden = true; return; }
+    row.hidden = false;
+    if (line) line.textContent = "اربطه عشان تقدر تدخل بجوجل على نفس أكونتك بدل ما تعمل واحد جديد";
+    row.querySelector("button").hidden = false;
+  }
+  function linkGoogle(){
+    if (!fbUser) return;
+    var prov = new firebase.auth.GoogleAuthProvider();
+    setStatus("بيربط جوجل…");
+    fbUser.linkWithPopup(prov).then(function(){
+      setStatus("اتربط بجوجل ✓");
+      fbDb.collection("users").doc(fbUser.uid).set({ googleLinked: true }, { merge: true }).catch(function(){});
+      refreshGoogleRow();
+      setTimeout(function(){ setStatus(""); }, 3000);
+    }).catch(function(err){
+      setStatus("");
+      var c = (err && err.code) || "";
+      if (c === "auth/credential-already-in-use") setStatus("الإيميل ده مربوط بأكونت تاني — كلّم هشام", true);
+      else if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+      else setStatus("مش قادر أربط جوجل: " + c, true);
+    });
+  }
   document.getElementById("userEdit").addEventListener("click", changeUsername);
   document.getElementById("backupGo").addEventListener("click", backupNow);
   document.getElementById("shortcutGo").addEventListener("click", installShortcut);
@@ -3474,13 +3514,23 @@
       $app.innerHTML = '<div class="card gate"><h2>مش قادر أفتح التطبيق</h2><p>مكتبة Firebase مش محمّلة. اتأكد من النت وحدّث الصفحة.</p></div>';
       return;
     }
+    var gSvg = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
     var html = '<div class="card gate">';
-    if (authMode === "login"){
+    if (authMode === "profile"){
+      html += '<h2>كمّل أكونتك</h2>' +
+        '<p>دخلت بجوجل ✓ — اختار يوزرنيم مرة واحدة بس، وعدّل اسمك لو عايز.</p>' +
+        '<input id="authN" type="text" autocomplete="nickname" placeholder="الاسم اللي يظهر لأصحابك" maxlength="24">' +
+        '<input id="authU" type="text" dir="ltr" autocomplete="username" placeholder="username (للدخول والمشاركة)" maxlength="20">' +
+        '<button id="authGo" type="button">تمام</button>' +
+        '<button type="button" id="authOut" class="gate-out">خروج</button>';
+    } else if (authMode === "login"){
       html += '<h2>تسجيل الدخول</h2>' +
         '<p>ادخل باليوزر نيم والباسورد بتوعك.</p>' +
         '<input id="authU" type="text" dir="ltr" autocomplete="username" placeholder="username" maxlength="20">' +
         '<input id="authP" type="password" dir="ltr" autocomplete="current-password" placeholder="password" maxlength="64">' +
         '<button id="authGo" type="button">دخول</button>' +
+        '<p class="or">أو</p>' +
+        '<button id="authGoogle" type="button" class="gbtn">' + gSvg + 'الدخول بجوجل</button>' +
         '<p class="gate-alt">معندكش أكونت؟ <button type="button" id="authSwitch" class="gate-link">اعمل أكونت</button></p>' +
         '<p class="gate-note">نسيت الباسورد؟ كلّم هشام ومعاك كود الاسترجاع بتاعك.</p>' +
         '<p class="gate-note">لو كنت بتستخدم التطبيق قبل كده: اعمل أكونت جديد بنفس اسمك القديم، وبعدها اضغط «عندك بيانات من النسخة القديمة» وهتلاقي مهامك.</p>';
@@ -3493,22 +3543,104 @@
         '<input id="authP2" type="password" dir="ltr" autocomplete="new-password" placeholder="تأكيد الباسورد" maxlength="64">' +
         '<input id="authR" type="text" dir="ltr" autocomplete="off" placeholder="كود استرجاع (٤ على الأقل)" maxlength="32">' +
         '<button id="authGo" type="button">إنشاء الأكونت</button>' +
+        '<p class="or">أو</p>' +
+        '<button id="authGoogle" type="button" class="gbtn">' + gSvg + 'إنشاء أكونت بجوجل</button>' +
         '<p class="gate-alt">عندك أكونت؟ <button type="button" id="authSwitch" class="gate-link">دخول</button></p>';
     }
     html += '<p class="lock-err" id="authErr" role="alert"></p></div>';
     $app.innerHTML = html;
     var go = document.getElementById("authGo");
+    if (authMode === "profile" && pendingGoogle){
+      var pn = document.getElementById("authN");
+      if (pn && pendingGoogle.name) pn.value = pendingGoogle.name;
+    }
     var sw = document.getElementById("authSwitch");
     if (sw) sw.addEventListener("click", function(){ authMode = authMode === "login" ? "register" : "login"; renderGate(); });
     if (go) go.addEventListener("click", function(){
-      if (authMode === "login") doLogin(); else doRegister();
+      if (authMode === "profile") finishProfile();
+      else if (authMode === "login") doLogin(); else doRegister();
     });
+    var gb = document.getElementById("authGoogle");
+    if (gb) gb.addEventListener("click", doGoogle);
+    var outBtn = document.getElementById("authOut");
+    if (outBtn) outBtn.addEventListener("click", function(){ try { fbAuth.signOut(); } catch(e){} });
     ["authU", "authN", "authP", "authP2", "authR"].forEach(function(id){
       var el = document.getElementById(id);
-      if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "login") doLogin(); else doRegister(); } });
+      if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "profile") finishProfile(); else if (authMode === "login") doLogin(); else doRegister(); } });
     });
   }
 
+  function isGoogleUser(u){
+    if (!u || !u.providerData) return false;
+    return u.providerData.some(function(p){ return p && p.providerId === "google.com"; });
+  }
+  function doGoogle(){
+    if (!fbAuth) return;
+    authErr("");
+    setStatus("بيفتح جوجل…");
+    var prov = new firebase.auth.GoogleAuthProvider();
+    try { prov.setCustomParameters({ prompt: "select_account" }); } catch(e){}
+    fbAuth.signInWithPopup(prov).then(function(){
+      setStatus("");
+    }).catch(function(err){
+      var c = (err && err.code) || "";
+      if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment"){
+        fbAuth.signInWithRedirect(prov).catch(function(e2){
+          setStatus("");
+          authErr("مش قادر أفتح جوجل: " + (((e2 && e2.code) || "")));
+        });
+        return;
+      }
+      setStatus("");
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+      if (c === "auth/account-exists-with-different-credential"){
+        authErr("الإيميل ده متسجل بطريقة تانية — ادخل باليوزرنيم والباسورد، وبعدها اربط جوجل من الإعدادات");
+        return;
+      }
+      if (c === "auth/network-request-failed"){ authErr("النت واقع — جرّب تاني"); return; }
+      if (c === "auth/unauthorized-domain"){ authErr("الدومين مش مسموح في Firebase — كلّم هشام"); return; }
+      if (c === "auth/operation-not-allowed"){ authErr("الدخول بجوجل مش متفعّل — كلّم هشام"); return; }
+      authErr("مش قادر أدخل بجوجل: " + c);
+    });
+  }
+  var pendingGoogle = null;
+  function showProfileGate(u){
+    pendingGoogle = { uid: u.uid, name: (u.displayName || "").slice(0, 24), email: u.email || "", photo: u.photoURL || "" };
+    me = null;
+    authMode = "profile";
+    render();
+  }
+  function finishProfile(){
+    if (!pendingGoogle || !fbUser) return;
+    var uEl = document.getElementById("authU");
+    var nEl = document.getElementById("authN");
+    var u = String((uEl && uEl.value) || "").trim().toLowerCase();
+    var dn = String((nEl && nEl.value) || "").trim().slice(0, 24) || pendingGoogle.name || u;
+    if (!validUname(u)){ authErr("اليوزرنيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
+    authErr("");
+    setStatus("بيحفظ الأكونت…");
+    var uid = pendingGoogle.uid;
+    fbDb.collection("usernames").doc(u).get().then(function(snap){
+      if (snap.exists) throw { code: "taken" };
+      var now = Date.now();
+      return Promise.all([
+        fbDb.collection("users").doc(uid).set({ username: u, name: dn, joined: now, updated: now, tasks: [], log: [], recoveryHash: null, provider: "google", email: pendingGoogle.email || "" }, { merge: true }),
+        fbDb.collection("directory").doc(uid).set({ username: u, name: dn }, { merge: true }),
+        fbDb.collection("usernames").doc(u).set({ uid: uid, email: pendingGoogle.email || "", provider: "google" }, { merge: false })
+      ]);
+    }).then(function(){
+      setStatus("");
+      authMode = "login";
+      pendingGoogle = null;
+      afterAuth(fbUser);
+    }).catch(function(err){
+      setStatus("");
+      var c = (err && err.code) || "";
+      if (c === "taken") authErr("اليوزرنيم ده محجوز — جرّب واحد تاني");
+      else if (c === "permission-denied") authErr("مش قادر أحفظ بيانات الأكونت — كلّم هشام");
+      else authErr("مش قادر أكمّل الأكونت: " + (c || (err && err.message) || ""));
+    });
+  }
   function doLogin(){
     var u = (document.getElementById("authU").value || "").trim().toLowerCase();
     var p = document.getElementById("authP").value || "";
@@ -3517,13 +3649,16 @@
     authErr("");
     setStatus("بيدخل…");
     fbDb.collection("usernames").doc(u).get().then(function(snap){
-      var em = (snap.exists && snap.data() && snap.data().email) ? String(snap.data().email) : unameToEmail(u);
+      var d0 = (snap.exists && snap.data()) ? snap.data() : null;
+      if (d0 && d0.provider === "google"){ throw { code: "google-account" }; }
+      var em = (d0 && d0.email) ? String(d0.email) : unameToEmail(u);
       return fbAuth.signInWithEmailAndPassword(em, p);
     }).then(function(){
       setStatus("");
     }).catch(function(err){
       setStatus("");
       var c = (err && err.code) || "";
+      if (c === "google-account"){ authErr("الأكونت ده بيتدخل بجوجل — اضغط «الدخول بجوجل»"); return; }
       if (c === "auth/user-not-found" || c === "auth/invalid-email") authErr("مفيش أكونت باليوزر نيم ده");
       else if (c === "auth/wrong-password" || c === "auth/invalid-credential") authErr("الباسورد غلط");
       else if (c === "auth/too-many-requests") authErr("محاولات كتير — استنى شوية وجرب تاني");
@@ -3759,13 +3894,19 @@
         render();
         return;
       }
-      fbDb.collection("users").doc(u.uid).get().then(function(snap){
-        var d = snap.exists ? (snap.data() || {}) : {};
-        var uname = d.username || (u.email || "").split("@")[0];
-        me = { id: u.uid, name: d.name || uname, username: uname };
-        try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
-        return loadBin();
-      }).then(function(raw){
+      afterAuth(u);
+    });
+    try { if (fbAuth.getRedirectResult) fbAuth.getRedirectResult().catch(function(){}); } catch(e){}
+  }
+
+  function afterAuth(u){
+    fbDb.collection("users").doc(u.uid).get().then(function(snap){
+      if (!snap.exists && isGoogleUser(u)){ showProfileGate(u); return; }
+      var d = snap.exists ? (snap.data() || {}) : {};
+      var uname = d.username || (u.email || "").split("@")[0];
+      me = { id: u.uid, name: d.name || uname, username: uname };
+      try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
+      loadBin().then(function(raw){
         state = adopt(raw);
         try { if (mergeSharedArchive()) save(); } catch(e){}
         try { hydrateLegacyPeers(); } catch(e){}
@@ -3783,6 +3924,9 @@
         setStatus("مش قادر أحمّل بياناتك — " + ((err && err.message) || ""), true);
         render();
       });
+    }).catch(function(err){
+      setStatus("مش قادر أحمّل أكونتك — " + ((err && err.message) || ""), true);
+      render();
     });
   }
 
