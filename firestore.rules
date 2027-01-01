@@ -6,8 +6,11 @@ service cloud.firestore {
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
 
 
+    // اليوزرنيم لازم يتقري قبل تسجيل الدخول (عشان الدخول يبقى باليوزرنيم)،
+    // فمسموح جلب مستند واحد بالاسم بس — مفيش سرد للمجموعة.
     match /usernames/{uname} {
-      allow read: if signedIn();
+      allow get: if true;
+      allow list: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow update: if false;
       // صاحب اليوزرنيم بس يقدر يمسحه (بيستخدم وقت تغيير اليوزرنيم)
