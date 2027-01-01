@@ -622,7 +622,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T16:40";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T16:55";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1191,6 +1191,7 @@
     if (allTasks.length) html += '<div class="empty" style="padding-top:10px">خلصت ' + doneN + ' من ' + allTasks.length + '</div>';
     html += '</div>';
     html += linkCardHtml();
+    html += partnerProgressHtml();
     html += partnerTasksHtml();
 
     // progress of everyone
@@ -3962,6 +3963,29 @@
       fbScheduleRender();
     }, function(){});
   }
+  function myStats(){
+    var my = mine();
+    if (!my) return null;
+    var log = Array.isArray(my.log) ? my.log : [];
+    function dayKey(ms){ var d = new Date(ms); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    var counts = {};
+    log.forEach(function(ms){ if (ms){ var k = dayKey(ms); counts[k] = (counts[k] || 0) + 1; } });
+    var todayN = counts[dayKey(Date.now())] || 0;
+    var weekStart = Date.now() - 6 * 864e5;
+    var weekN = log.filter(function(ms){ return ms >= weekStart; }).length;
+    var streak = 0, d = new Date();
+    if (!counts[dayKey(d.getTime())]) d.setDate(d.getDate() - 1);
+    while (counts[dayKey(d.getTime())]){ streak++; d.setDate(d.getDate() - 1); }
+    var ts = my.tasks || [];
+    return { total: ts.length, done: ts.filter(function(t){ return t && t.done; }).length,
+             today: todayN, week: weekN, streak: streak, name: my.name || "", updated: Date.now() };
+  }
+  function partnerStats(){
+    var l = myLink();
+    var p = partnerUid();
+    if (!l || !p || !l.stats) return null;
+    return l.stats[p] || null;
+  }
   function mirroredTasks(){
     var my = mine();
     if (!my) return [];
@@ -3987,7 +4011,9 @@
         tasks[uid] = copy;
         var names = d.names || {};
         names[uid] = (my && my.name) || "";
-        tx.set(ref, { tasks: tasks, names: names, updated: Date.now() }, { merge: true });
+        var stats = d.stats || {};
+        stats[uid] = myStats() || {};
+        tx.set(ref, { tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).catch(function(){ return false; });
@@ -4096,7 +4122,9 @@
         tasks[myUid()] = mirroredTasks();
         var names = d.names || {};
         names[myUid()] = (my && my.name) || "";
-        tx.set(ref, { status: "active", tasks: tasks, names: names, updated: Date.now() }, { merge: true });
+        var stats = d.stats || {};
+        stats[myUid()] = myStats() || {};
+        tx.set(ref, { status: "active", tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).then(function(){ setStatus("المشاركة اتفعلت ✓"); })
@@ -4132,6 +4160,24 @@
         '<div class="set-actions"><button type="button" id="linkAccept">اقبل</button><button type="button" id="linkEnd" style="background:#eef2f5;color:#41525f">ارفض</button></div>';
     }
     html += '<p class="lock-err" id="linkErr" role="alert"></p></div>';
+    return html;
+  }
+  function partnerProgressHtml(){
+    var p = partnerUid();
+    if (!p) return "";
+    var st = partnerStats();
+    var nm = partnerName(p);
+    var html = '<div class="card"><h2>تقدم ' + esc(nm) + '</h2>';
+    if (!st || !st.total){
+      html += '<div class="empty">لسه مفيش تقدم مسجّل.</div></div>';
+      return html;
+    }
+    var pct = Math.round((Number(st.done) || 0) * 100 / (Number(st.total) || 1));
+    html += '<div class="prog"><div class="person"><b>' + esc(nm) + '</b><span class="num" dir="ltr">' +
+      (Number(st.done) || 0) + ' / ' + (Number(st.total) || 0) + '</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="stat-line"><span>النهاردة <b>' + (Number(st.today) || 0) + '</b></span><span>آخر ٧ أيام <b>' +
+      (Number(st.week) || 0) + '</b></span><span>سلسلة <b>' + (Number(st.streak) || 0) + '</b> يوم 🔥</span></div></div>';
     return html;
   }
   function partnerTasksHtml(){
