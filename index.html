@@ -622,7 +622,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T17:15";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T17:30";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -760,11 +760,14 @@
     try { var a = JSON.parse(localStorage.getItem(LS_CHAT)); return Array.isArray(a) ? a : []; }
     catch(e){ return []; }
   }
+  function validDm(m){
+    return !!(m && Array.isArray(m.dm) && m.dm.length === 2 && m.dm[0] && m.dm[1]);
+  }
   function cacheChat(list){
     try {
       var byId = new Map();
       cachedChat().concat(list || []).forEach(function(m){
-        if (!m || !m.id) return;
+        if (!m || !m.id || !validDm(m)) return;
         byId.set(idStr(m.id), newerMsg(byId.get(idStr(m.id)), m));
       });
       var arr = Array.from(byId.values()).sort(byTime).slice(-500);
@@ -797,9 +800,9 @@
   }
   function mergeMessages(doc, extra){
     var byId = new Map();
-    (doc.chat.messages || []).forEach(function(m){ if (m && m.id) byId.set(idStr(m.id), m); });
+    (doc.chat.messages || []).forEach(function(m){ if (m && m.id && validDm(m)) byId.set(idStr(m.id), m); });
     (extra || []).forEach(function(m){
-      if (!m || !m.id) return;
+      if (!m || !m.id || !validDm(m)) return;
       byId.set(idStr(m.id), newerMsg(byId.get(idStr(m.id)), m));
     });
     doc.chat.messages = trimList(Array.from(byId.values()).sort(byTime));
