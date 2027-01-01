@@ -648,7 +648,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T20:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T20:35";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -3652,6 +3652,11 @@
     if (!u || !u.providerData) return false;
     return u.providerData.some(function(p){ return p && p.providerId === "google.com"; });
   }
+  function isWebView(){
+    var ua = String((navigator && navigator.userAgent) || "");
+    return /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|Snapchat|; wv\)|WebView|GSA\//i.test(ua);
+  }
+  var GOOGLE_HINT = "مش قادر أفتح نافذة جوجل من هنا. افتح اللينك في كروم أو سفاري (مش جوه تطبيق تاني زي فيسبوك أو انستجرام) وجرّب تاني، أو ادخل باليوزرنيم والباسورد.";
   function doGoogle(){
     if (!fbAuth) return;
     authErr("");
@@ -3663,10 +3668,21 @@
     }).catch(function(err){
       var c = (err && err.code) || "";
       if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment"){
-        fbAuth.signInWithRedirect(prov).catch(function(e2){
+        // جوه متصفح تطبيق تاني الريدایرکت مش مضمون (sessionStorage بيتفصل) — بنقول له يفتح في كروم/سفاري
+        if (isWebView()){
           setStatus("");
-          authErr("مش قادر أفتح جوجل: " + (((e2 && e2.code) || "")));
-        });
+          authErr(GOOGLE_HINT);
+          return;
+        }
+        try {
+          fbAuth.signInWithRedirect(prov).catch(function(e2){
+            setStatus("");
+            authErr(GOOGLE_HINT);
+          });
+        } catch(e3){
+          setStatus("");
+          authErr(GOOGLE_HINT);
+        }
         return;
       }
       setStatus("");
@@ -3975,7 +3991,17 @@
       }
       afterAuth(u);
     });
-    try { if (fbAuth.getRedirectResult) fbAuth.getRedirectResult().catch(function(){}); } catch(e){}
+    try {
+      if (fbAuth.getRedirectResult){
+        fbAuth.getRedirectResult().catch(function(err){
+          var c = (err && err.code) || "";
+          var m = (err && err.message) || "";
+          if (!c && !m) return;
+          if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+          authErr(GOOGLE_HINT);
+        });
+      }
+    } catch(e){}
   }
 
   function afterAuth(u){
