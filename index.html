@@ -673,7 +673,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T21:00";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T22:20";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1235,8 +1235,6 @@
     if (allTasks.length) html += '<div class="empty" style="padding-top:10px">خلصت ' + doneN + ' من ' + allTasks.length + '</div>';
     html += '</div>';
     html += linkCardHtml();
-    html += partnerProgressHtml();
-    html += partnerTasksHtml();
 
     // progress of everyone
     var ids = (me && state.people[me.id]) ? [me.id] : [];
@@ -1245,7 +1243,7 @@
       if (b === me.id) return 1;
       return (state.people[a].joined || 0) - (state.people[b].joined || 0);
     });
-    html += '<div class="card"><h2>تقدمي</h2>' + statsHtml();
+    html += '<div class="card"><h2>تقدمي</h2>' + statsHtml() + partnerProgressInline();
     if (!ids.length){
       html += '<div class="empty">لسه محدش دخل.</div>';
     }
@@ -4338,13 +4336,12 @@
       return tx.get(ref).then(function(snap){
         if (!snap.exists) return false;
         var d = snap.data() || {};
-        var tasks = d.tasks || {};
-        tasks[uid] = copy;
         var names = d.names || {};
         names[uid] = (my && my.name) || "";
         var stats = d.stats || {};
         stats[uid] = myStats() || {};
-        tx.set(ref, { tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
+        // مفيش مشاركة لمهام الطرف التاني — التقدم بس
+        tx.set(ref, { tasks: {}, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).catch(function(){ return false; });
@@ -4451,13 +4448,11 @@
       return tx.get(ref).then(function(snap){
         if (!snap.exists) return false;
         var d = snap.data() || {};
-        var tasks = d.tasks || {};
-        tasks[myUid()] = mirroredTasks();
         var names = d.names || {};
         names[myUid()] = (my && my.name) || "";
         var stats = d.stats || {};
         stats[myUid()] = myStats() || {};
-        tx.set(ref, { status: "active", tasks: tasks, names: names, stats: stats, updated: Date.now() }, { merge: true });
+        tx.set(ref, { status: "active", tasks: {}, names: names, stats: stats, updated: Date.now() }, { merge: true });
         return true;
       });
     }).then(function(){ setStatus("المشاركة اتفعلت ✓"); })
@@ -4494,6 +4489,22 @@
     }
     html += '<p class="lock-err" id="linkErr" role="alert"></p></div>';
     return html;
+  }
+  function partnerProgressInline(){
+    var p = partnerUid();
+    if (!p) return "";
+    var st = partnerStats();
+    var nm = partnerName(p);
+    var done = Number(st && st.done) || 0, total = Number(st && st.total) || 0;
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    var out = '<div class="prog" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">' +
+      '<div class="person"><b>' + esc(nm) + '</b><span class="num" dir="ltr">' + done + ' / ' + total + '</span></div>' +
+      presenceLineHtml(p) +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    if (st) out += '<div class="stat-line"><span>النهاردة <b>' + (Number(st.today) || 0) + '</b></span><span>آخر ٧ أيام <b>' +
+      (Number(st.week) || 0) + '</b></span><span>سلسلة <b>' + (Number(st.streak) || 0) + '</b> يوم 🔥</span></div>';
+    if (!total) out += '<div class="empty" style="padding:6px 0">لسه مفيش تقدم مسجّل.</div>';
+    return out + '</div>';
   }
   function partnerProgressHtml(){
     var p = partnerUid();
