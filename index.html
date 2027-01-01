@@ -297,7 +297,10 @@
   .picker-import{width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--brand)}
   .picker-import:focus-within{outline:2px solid var(--brand);outline-offset:4px}
   button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  #soundBtn{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:19px;line-height:1;padding:0;cursor:pointer}
+  #profBtn{width:42px;height:42px;border-radius:50%;border:0;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:16px;display:grid;place-items:center;overflow:hidden;padding:0;cursor:pointer}
+  #profBtn img{width:100%;height:100%;object-fit:cover;display:block}
+  #profBtn[hidden]{display:none}
+  #soundBtn{display:inline-grid;place-items:center;min-width:44px;height:32px;border:0;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:17px;line-height:1;padding:0 8px;cursor:pointer}
   #soundBtn[hidden]{display:none}
   .t-meta{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;letter-spacing:.2px}
   li.done .t-title{text-decoration:line-through}
@@ -412,9 +415,7 @@
 <header>
   <h1>قايمة المهام</h1>
   <div class="header-actions">
-    <button id="setBtn" type="button" aria-label="الإعدادات" title="الإعدادات" hidden>⚙</button>
-    <button id="soundBtn" type="button" aria-label="صوت الإشعارات" title="صوت الإشعارات" hidden>🔔</button>
-    <button class="who" id="whoBtn" hidden></button>
+    <button id="profBtn" type="button" aria-label="البروفايل" title="البروفايل" hidden></button>
     <button id="chatBtn" type="button" aria-label="الرسايل" title="الرسايل" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
       <span id="chatBadge" hidden></span>
@@ -477,7 +478,7 @@
   <p id="lectureImportStatus" role="status"></p>
 </dialog>
 <dialog id="chatDialog" aria-labelledby="chatTitle">
-  <div class="picker-head"><button id="chatBack" type="button" aria-label="رجوع للقايمة" title="رجوع" hidden>→</button><h2 id="chatTitle">الرسايل</h2><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
+  <div class="picker-head"><button id="chatBack" type="button" aria-label="رجوع للقايمة" title="رجوع" hidden>→</button><h2 id="chatTitle">الرسايل</h2><button id="chatSetBtn" type="button" aria-label="إعدادات الشات" title="إعدادات الشات">⚙</button><button id="chatClose" aria-label="اقفل الرسايل">✕</button></div>
   <div id="chatList" aria-label="قايمة الشاتات" hidden></div>
   <div id="chatLock" class="lock" hidden>
     <div id="lockEnter">
@@ -526,6 +527,23 @@
   </form>
   </div>
 </dialog>
+<dialog id="chatSettings" aria-labelledby="chatSettingsTitle">
+  <div class="picker-head"><h2 id="chatSettingsTitle">إعدادات الشات</h2><button id="chatSettingsClose" aria-label="اقفل">✕</button></div>
+  <div class="set-row">
+    <div class="set-label">
+      <b>إشعارات الرسايل</b>
+      <small>صوت تنبيه لما توصلك رسالة جديدة.</small>
+    </div>
+    <label class="switch"><input type="checkbox" id="csNotify"><span class="slider"></span></label>
+  </div>
+  <div class="set-row">
+    <div class="set-label">
+      <b>قفل الشات</b>
+      <small id="csLockLine">يطلب باسورد كل مرة تفتح الشات.</small>
+    </div>
+    <button type="button" class="set-edit" id="csLockGo">افتح</button>
+  </div>
+</dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
   <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات">✕</button></div>
   <div class="set-row">
@@ -552,6 +570,13 @@
     <button type="button" class="set-edit" id="dispSave">تعديل</button>
   </div>
   <p class="lock-err" id="dispErr" role="alert"></p>
+  <div class="set-row">
+    <div class="set-label">
+      <b>الإشعارات</b>
+      <small>صوت تنبيه لما توصلك رسالة.</small>
+    </div>
+    <button id="soundBtn" type="button" aria-label="صوت الإشعارات" title="صوت الإشعارات">🔔</button>
+  </div>
   <div class="set-row" id="photoRow">
     <div class="set-label">
       <b>الصورة الشخصية</b>
@@ -648,7 +673,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T20:35";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T21:00";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -674,7 +699,7 @@
   var $app = document.getElementById("app");
   var $status = document.getElementById("status");
   var $sound = document.getElementById("soundBtn");
-  var $who = document.getElementById("whoBtn");
+  var $prof = document.getElementById("profBtn");
   var $chat = document.getElementById("chatBtn");
   var $chatBadge = document.getElementById("chatBadge");
   var chatDialog = document.getElementById("chatDialog");
@@ -1002,7 +1027,7 @@
   }
   function updateSoundBtn(){
     if (!$sound) return;
-    $sound.hidden = !(me && state.people && state.people[me.id]);
+    $sound.hidden = false;
     $sound.textContent = muted ? "🔕" : "🔔";
     $sound.setAttribute("aria-label", muted ? "تشغيل صوت الإشعارات" : "كتم صوت الإشعارات");
     $sound.title = muted ? "الصوت مكتوم" : "صوت الإشعارات شغال";
@@ -1107,7 +1132,7 @@
   // ---------- rendering ----------
 
   function renderGate(){
-    $who.hidden = true;
+    if ($prof) $prof.hidden = true;
     $chat.hidden = true;
     if ($setBtn) $setBtn.hidden = true;
     if ($sound) $sound.hidden = true;
@@ -1171,19 +1196,9 @@
       return true;
     });
 
-    $who.hidden = false;
-    $who.textContent = my.name + " • تغيير";
+    if ($prof){ $prof.hidden = false; $prof.onclick = openSettings; }
+    renderProfBtn();
     $chat.hidden = false;
-    if ($setBtn) $setBtn.hidden = false;
-    $who.onclick = function(){
-      var n = prompt("اسمك:", my.name);
-      if (n && n.trim()){
-        my.name = n.trim().slice(0, 24);
-        my.updated = Date.now();
-        try { localStorage.setItem(LS_NAME, my.name); } catch(e){}
-        render(); save();
-      }
-    };
 
     var html = "";
     html += '<div class="card">';
@@ -3118,6 +3133,7 @@
     return (p && p.photo) || "";
   }
   function applyPhotoUI(){
+    try { renderProfBtn(); } catch(e){}
     var who = document.getElementById("whoBtn");
     if (who && myPhoto && !document.getElementById("whoAv")){
       var im = document.createElement("img");
@@ -3166,6 +3182,43 @@
     var f = e.target.files && e.target.files[0];
     if (f) uploadPhoto(f);
     try { e.target.value = ""; } catch(err){}
+  });
+  function renderProfBtn(){
+    if (!$prof) return;
+    var my = mine() || {};
+    var nm = String(my.name || my.username || "؟");
+    if (myPhoto){
+      $prof.innerHTML = '<img src="' + esc(myPhoto) + '" alt="">';
+    } else {
+      $prof.textContent = nm.slice(0, 1);
+    }
+    $prof.setAttribute("aria-label", "البروفايل: " + nm);
+  }
+  var chatSettingsDlg = document.getElementById("chatSettings");
+  var csNotify = document.getElementById("csNotify");
+  var csLockLine = document.getElementById("csLockLine");
+  function syncChatSettings(){
+    if (csNotify) csNotify.checked = !muted;
+    if (csLockLine){ var hasL = false; try { hasL = !!lockRecord(); } catch(e){} csLockLine.textContent = hasL ? "مفعّل ✓ — بيتطلب باسورد لما تفتح الشات." : "مش مفعّل — تقدر تفعّله من البروفايل."; }
+  }
+  document.getElementById("chatSetBtn").addEventListener("click", function(){
+    syncChatSettings();
+    try { chatSettingsDlg.showModal(); } catch(e){}
+  });
+  document.getElementById("chatSettingsClose").addEventListener("click", function(){
+    try { chatSettingsDlg.close(); } catch(e){}
+  });
+  if (csNotify) csNotify.addEventListener("change", function(){
+    muted = !csNotify.checked;
+    try { localStorage.setItem(LS_MUTE, muted ? "1" : "0"); } catch(e){}
+    updateSoundBtn();
+    if (!muted){ unlockAudio(); playPing(); }
+    setStatus(muted ? "إشعارات الرسايل مكتومة" : "إشعارات الرسايل شغالة");
+    setTimeout(function(){ setStatus(""); }, 2500);
+  });
+  document.getElementById("csLockGo").addEventListener("click", function(){
+    try { chatSettingsDlg.close(); } catch(e){}
+    openSettings();
   });
   function refreshGoogleRow(){
     var row = document.getElementById("googleRow");
@@ -3584,10 +3637,8 @@
   }
 
   function renderGate(){
-    $who.hidden = true;
+    if ($prof) $prof.hidden = true;
     $chat.hidden = true;
-    if ($setBtn) $setBtn.hidden = true;
-    if ($sound) $sound.hidden = true;
     if (!fbAuth){
       $app.innerHTML = '<div class="card gate"><h2>مش قادر أفتح التطبيق</h2><p>مكتبة Firebase مش محمّلة. اتأكد من النت وحدّث الصفحة.</p></div>';
       return;
