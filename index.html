@@ -387,6 +387,10 @@
   @media(min-width:601px){#roomDialog{inset:0;margin:auto;border-radius:20px}}
   #roomDialog input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px;font:inherit;background:#fff;color:var(--ink)}
   html[data-theme="dark"] #roomDialog input{background:#101a24;color:var(--ink);border-color:var(--line)}
+  #roomDialog .set-actions{display:flex;gap:8px;margin:0 0 10px}
+  #roomDialog .set-actions button{flex:1;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;background:var(--brand);color:#fff;cursor:pointer}
+  #roomDialog .lock-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.6}
+  #roomDialog .lock-err{color:#b42318;font-size:13px;min-height:18px;margin:6px 0 0;font-weight:700}
   .room-code{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--brand-soft);color:var(--ink);font-size:14px;font-weight:700}
   .room-code b{font-size:17px;letter-spacing:1px}
   .room-add{display:flex;gap:8px;margin:10px 0}
@@ -656,7 +660,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T15:05";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T15:20";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -4052,21 +4056,13 @@
     }).then(function(snap){
       if (!snap.exists) throw new Error("مفيش روم بالكود ده");
       roomId = snap.data().roomId;
+      // غير الأعضاء ممنوع عليهم يقرأوا مستند الروم، فبنضيف نفسنا بتحديث واحد
+      // من غير قراءة (arrayUnion) — والقواعد بتسمح بالإضافة دي بس.
       var ref = fbDb.collection("rooms").doc(roomId);
-      return fbDb.runTransaction(function(tx){
-        return tx.get(ref).then(function(rs){
-          if (!rs.exists) throw new Error("مفيش روم بالكود ده");
-          var d = rs.data() || {};
-          if (d.closed) throw new Error("الروم دي مقفولة");
-          var members = Array.isArray(d.members) ? d.members.slice() : [];
-          if (members.indexOf(myUid()) >= 0) return true;
-          members.push(myUid());
-          var names = d.memberNames || {}; names[myUid()] = my.name || "";
-          var tasks = d.tasks || {}; if (!Array.isArray(tasks[myUid()])) tasks[myUid()] = [];
-          tx.set(ref, { members: members, memberNames: names, tasks: tasks, updated: Date.now() }, { merge: true });
-          return true;
-        });
-      });
+      var upd = { members: firebase.firestore.FieldValue.arrayUnion(myUid()), updated: Date.now() };
+      upd["memberNames." + myUid()] = my.name || "";
+      upd["tasks." + myUid()] = [];
+      return ref.update(upd);
     }).then(function(){
       roomBusy = false;
       setStatus("دخلت الروم ✓");
@@ -4074,7 +4070,9 @@
       setTimeout(function(){ openRoom(roomId); }, 600);
     }).catch(function(err){
       roomBusy = false;
-      roomErr((err && err.message) || "مش قادر أدخل الروم");
+      var c = (err && err.code) || "";
+      if (c === "permission-denied") roomErr("مش قادر أدخل الروم — يمكن الروم دي مقفولة");
+      else roomErr((err && err.message) || "مش قادر أدخل الروم");
     });
   }
   function openRoom(roomId){
