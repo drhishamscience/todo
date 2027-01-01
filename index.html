@@ -93,7 +93,10 @@
   .chat-row{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
   .chat-row:active{background:#eef2f5}
   html[data-theme="dark"] .chat-row:active{background:#22303d}
-  .chat-row .avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:16px;flex:0 0 auto}
+  .chat-row .avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:16px;flex:0 0 auto;overflow:hidden}
+  .chat-row .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .chat-av{width:28px;height:28px;border-radius:50%;object-fit:cover;margin-inline-end:6px;vertical-align:middle;border:1px solid var(--line)}
+  #whoAv{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px;border:1px solid var(--line)}
   .chat-row .info{flex:1;min-width:0}
   .chat-row .nm{font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
   .chat-row .nm .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;flex:0 0 auto}
@@ -549,6 +552,14 @@
     <button type="button" class="set-edit" id="dispSave">تعديل</button>
   </div>
   <p class="lock-err" id="dispErr" role="alert"></p>
+  <div class="set-row" id="photoRow">
+    <div class="set-label">
+      <b>الصورة الشخصية</b>
+      <small id="photoLine">بتظهر لأصحابك في الشات والمشاركة.</small>
+    </div>
+    <button type="button" class="set-edit" id="photoPick">تغيير</button>
+  </div>
+  <input id="photoFile" type="file" accept="image/*" hidden>
   <div class="set-row" id="googleRow" hidden>
     <div class="set-label">
       <b>ربط الأكونت بجوجل</b>
@@ -637,7 +648,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T19:55";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T20:10";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -2545,7 +2556,7 @@
       var un = dmUnread(row.id, row.msgs);
       var nm = String(row.person.name || "");
       return '<div class="chat-row" data-peer="' + esc(row.id) + '" role="button" tabindex="0">' +
-        '<div class="avatar">' + esc(nm.slice(0, 1)) + '</div>' +
+        '<div class="avatar">' + (photoOf(row.id) ? '<img src="' + esc(photoOf(row.id)) + '" alt="">' : esc(nm.slice(0, 1))) + '</div>' +
         '<div class="info"><div class="nm">' + esc(nm) + (isOnline(row.id) ? '<span class="dot"></span>' : '') + '<span class="st">' + esc(presenceStatus(row.id)) + '</span></div>' +
         '<div class="last">' + esc(preview.slice(0, 70)) + '</div></div>' +
         (un ? '<div class="unread">' + (un > 99 ? "99+" : un) + '</div>' : '') +
@@ -2560,7 +2571,17 @@
     if (chatListEl) chatListEl.hidden = true;
     if (chatBackBtn) chatBackBtn.hidden = false;
     var titleEl = document.getElementById("chatTitle");
-    if (titleEl) titleEl.textContent = p ? String(p.name || "") : "الرسايل";
+    if (titleEl){
+      titleEl.textContent = p ? String(p.name || "") : "الرسايل";
+      var ph = p ? photoOf(chatPeer) : "";
+      if (ph && titleEl.parentNode){
+        var old = titleEl.parentNode.querySelector(".chat-av");
+        if (old) old.remove();
+        var av = document.createElement("img");
+        av.className = "chat-av"; av.src = ph; av.alt = "";
+        titleEl.parentNode.insertBefore(av, titleEl);
+      }
+    }
     renderChat(true);
     try { chatInput.focus(); } catch(e){}
   }
@@ -2953,6 +2974,7 @@
     var dnErr = document.getElementById("dispErr");
     if (dnErr) dnErr.textContent = "";
     try { refreshGoogleRow(); } catch(e){}
+    try { applyPhotoUI(); } catch(e){}
     refreshSettings();
     try { settingsDialog.showModal(); } catch(e){}
   }
@@ -3089,6 +3111,62 @@
   }
   document.getElementById("dispSave").addEventListener("click", changeDisplayName);
   document.getElementById("googleLink").addEventListener("click", linkGoogle);
+  var myPhoto = "";
+  function photoOf(id){
+    if (id === myUid()) return myPhoto;
+    var p = state.people && state.people[id];
+    return (p && p.photo) || "";
+  }
+  function applyPhotoUI(){
+    var who = document.getElementById("whoBtn");
+    if (who && myPhoto && !document.getElementById("whoAv")){
+      var im = document.createElement("img");
+      im.id = "whoAv"; im.src = myPhoto; im.alt = "";
+      who.insertBefore(im, who.firstChild);
+    } else if (who && myPhoto){
+      var ex = document.getElementById("whoAv"); if (ex) ex.src = myPhoto;
+    }
+    var line = document.getElementById("photoLine");
+    if (line) line.textContent = myPhoto ? "الصورة متغيّرة ✓ — بتظهر لأصحابك في الشات والمشاركة." : "بتظهر لأصحابك في الشات والمشاركة.";
+    if (chatDialog && chatDialog.open) renderChat(true);
+  }
+  function pickPhoto(){ var f = document.getElementById("photoFile"); if (f) f.click(); }
+  function uploadPhoto(file){
+    if (!file || !fbUser) return;
+    if (file.size > 10 * 1024 * 1024){ setStatus("الصورة كبيرة — جرّب صورة أصغر", true); return; }
+    setStatus("بيجهّز الصورة…");
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var size = 256, c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        var ctx = c.getContext("2d");
+        var s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        var data = c.toDataURL("image/jpeg", 0.72);
+        URL.revokeObjectURL(url);
+        fbDb.collection("directory").doc(fbUser.uid).set({ photo: data }, { merge: true }).then(function(){
+          myPhoto = data;
+          applyPhotoUI();
+          setStatus("الصورة اتغيرت ✓");
+          setTimeout(function(){ setStatus(""); }, 2500);
+        }).catch(function(err){
+          setStatus("مش قادر أحفظ الصورة — " + ((err && err.code) || ""), true);
+        });
+      } catch(e){
+        setStatus("مش قادر أجهّز الصورة دي", true);
+      }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); setStatus("مش قادر أقرا الصورة دي", true); };
+    img.src = url;
+  }
+  document.getElementById("photoPick").addEventListener("click", pickPhoto);
+  document.getElementById("photoFile").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if (f) uploadPhoto(f);
+    try { e.target.value = ""; } catch(err){}
+  });
   function refreshGoogleRow(){
     var row = document.getElementById("googleRow");
     var line = document.getElementById("googleLine");
@@ -3625,7 +3703,7 @@
       var now = Date.now();
       return Promise.all([
         fbDb.collection("users").doc(uid).set({ username: u, name: dn, joined: now, updated: now, tasks: [], log: [], recoveryHash: null, provider: "google", email: pendingGoogle.email || "" }, { merge: true }),
-        fbDb.collection("directory").doc(uid).set({ username: u, name: dn }, { merge: true }),
+        fbDb.collection("directory").doc(uid).set({ username: u, name: dn, photo: pendingGoogle.photo || "" }, { merge: true }),
         fbDb.collection("usernames").doc(u).set({ uid: uid, email: pendingGoogle.email || "", provider: "google" }, { merge: false })
       ]);
     }).then(function(){
@@ -3746,8 +3824,8 @@
       };
       res[1].forEach(function(d){
         var v = d.data() || {};
-        if (d.id === uid) return;
-        people[d.id] = { id: d.id, name: v.name || v.username || "", username: v.username || "", legacyId: v.legacyId || "", joined: 0, updated: 0, tasks: [] };
+        if (d.id === uid){ myPhoto = v.photo || myPhoto || ""; return; }
+        people[d.id] = { id: d.id, name: v.name || v.username || "", username: v.username || "", legacyId: v.legacyId || "", photo: v.photo || "", joined: 0, updated: 0, tasks: [] };
       });
       var presence = {};
       res[2].forEach(function(d){ presence[d.id] = d.data() || {}; });
@@ -3852,6 +3930,7 @@
         p.name = v.name || v.username || p.name || "";
         p.username = v.username || p.username || "";
         p.legacyId = v.legacyId || p.legacyId || "";
+        p.photo = v.photo || p.photo || "";
       });
       try { if (mergeSharedArchive()) save(); } catch(e){}
       try { hydrateLegacyPeers(); } catch(e){}
