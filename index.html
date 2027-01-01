@@ -637,7 +637,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T19:40";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T19:55";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -3533,7 +3533,7 @@
         '<button id="authGoogle" type="button" class="gbtn">' + gSvg + 'الدخول بجوجل</button>' +
         '<p class="gate-alt">معندكش أكونت؟ <button type="button" id="authSwitch" class="gate-link">اعمل أكونت</button></p>' +
         '<p class="gate-note">نسيت الباسورد؟ كلّم هشام ومعاك كود الاسترجاع بتاعك.</p>' +
-        '<p class="gate-note">لو كنت بتستخدم التطبيق قبل كده: اعمل أكونت جديد بنفس اسمك القديم، وبعدها اضغط «عندك بيانات من النسخة القديمة» وهتلاقي مهامك.</p>';
+        '';
     } else {
       html += '<h2>أكونت جديد</h2>' +
         '<p>يوزر نيم بحروف إنجليزي وأرقام، وباسورد، وكود استرجاع تحتفظ بيه.</p>' +
@@ -4448,6 +4448,8 @@
     }
     if (keys.length !== 1 || keys[0].charAt(0) === "?") return 0;
     var peer = keys[0];
+    var knownIds = {};
+    (state.chat.messages || []).forEach(function(m){ if (m && m.id) knownIds[String(m.id)] = 1; });
     var out = [], moved = 0;
     pending.forEach(function(m){
       if (m && Array.isArray(m.dm) && m.dm.indexOf("legacy:shared") >= 0){
@@ -4455,6 +4457,7 @@
         if (String(m.senderId) !== myUid()) m.senderId = peer;
         m.mergedFrom = "legacy:shared";
         moved++;
+        if (m.id && knownIds[String(m.id)]) return;
       }
       out.push(m);
     });
@@ -4467,8 +4470,11 @@
   function hydrateLegacyPeers(){
     var my = mine();
     if (!my) return;
+    var knownIds = {};
+    (state.chat.messages || []).forEach(function(m){ if (m && m.id) knownIds[String(m.id)] = 1; });
     (my.pendingMsgs || []).forEach(function(m){
       if (!m || !Array.isArray(m.dm)) return;
+      if (m.id && knownIds[String(m.id)]) return;
       var peer = m.dm.filter(function(x){ return String(x) !== myUid(); })[0];
       if (!peer || String(peer).indexOf("legacy:") !== 0) return;
       if (state.people[peer]) return;
