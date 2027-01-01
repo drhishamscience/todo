@@ -622,7 +622,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T17:05";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T17:15";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -4251,9 +4251,10 @@
       if (p && p.legacyId) byLegacy[String(p.legacyId)] = k;
     });
     var peers = {};
+    var myLegacy = String(my.legacyId || "");
     shared.forEach(function(m){
       var sid = String(m.legacySender || m.senderId || "");
-      if (sid === myUid()) return;
+      if (sid === myUid() || (myLegacy && sid === myLegacy)) return;
       var real = byLegacy[sid];
       var key = real ? real : ("?" + sid);
       peers[key] = (peers[key] || 0) + 1;
