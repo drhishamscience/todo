@@ -605,7 +605,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T12:45";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T14:40";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -3430,17 +3430,18 @@
     if (r.length < 4){ authErr("كود الاسترجاع ٤ خانات على الأقل"); return; }
     authErr("");
     setStatus("بيعمل الأكونت…");
-    fbDb.collection("usernames").doc(u).get().then(function(snap){
-      if (snap.exists) throw new Error("taken");
-      return fbAuth.createUserWithEmailAndPassword(unameToEmail(u), p);
-    }).then(function(cred){
-      var uid = cred.user.uid;
+    // مهم: مفيش قراءة لـusernames قبل التسجيل — القواعد بتسمح بالقراءة للمسجلين بس،
+    // فالقراءة دي كانت بترجع permission-denied وتمنع الأكونت إنه يتعمل خالص.
+    // التكرار بيتكشف من رد Firebase نفسه (auth/email-already-in-use).
+    var newUid = "";
+    fbAuth.createUserWithEmailAndPassword(unameToEmail(u), p).then(function(cred){
+      newUid = cred.user.uid;
       var now = Date.now();
       return sha256hex(r).then(function(rh){
         return Promise.all([
-          fbDb.collection("users").doc(uid).set({ username: u, name: u, joined: now, updated: now, tasks: [], log: [], recoveryHash: rh }, { merge: true }),
-          fbDb.collection("directory").doc(uid).set({ username: u, name: u }, { merge: true }),
-          fbDb.collection("usernames").doc(u).set({ uid: uid }, { merge: false })
+          fbDb.collection("users").doc(newUid).set({ username: u, name: u, joined: now, updated: now, tasks: [], log: [], recoveryHash: rh }, { merge: true }),
+          fbDb.collection("directory").doc(newUid).set({ username: u, name: u }, { merge: true }),
+          fbDb.collection("usernames").doc(u).set({ uid: newUid }, { merge: false })
         ]);
       });
     }).then(function(){
@@ -3449,10 +3450,20 @@
       setStatus("");
       var m = (err && err.message) || "";
       var c = (err && err.code) || "";
-      if (m === "taken") authErr("اليوزر نيم ده محجوز — جرّب واحد تاني");
-      else if (c === "auth/email-already-in-use") authErr("اليوزر نيم ده محجوز — جرّب واحد تاني");
+      if (c === "auth/email-already-in-use") authErr("اليوزر نيم ده محجوز — جرّب واحد تاني");
       else if (c === "auth/weak-password") authErr("الباسورد ضعيف — ٦ حروف على الأقل");
+      else if (c === "auth/invalid-email") authErr("اليوزر نيم فيه حروف مش مسموحة");
+      else if (c === "auth/operation-not-allowed") authErr("التسجيل مقفول دلوقتي — كلّم هشام");
+      else if (c === "auth/network-request-failed") authErr("النت واقع — جرّب تاني");
+      else if (c === "permission-denied") authErr("مش قادر أحفظ بيانات الأكونت — كلّم هشام");
       else authErr("مش قادر أعمل الأكونت: " + (c || m));
+      // لو الأكونت اتعمل بس حفظ بياناته فشل: نمسحه عشان اليوزرنيم يفضل متاح ويقدر يجرب تاني
+      if (newUid && c !== "auth/email-already-in-use"){
+        try {
+          var cu = fbAuth.currentUser;
+          if (cu && cu.uid === newUid && typeof cu.delete === "function") cu.delete().catch(function(){});
+        } catch(e){}
+      }
     });
   }
 
