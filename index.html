@@ -373,8 +373,6 @@
   #studyTimer button{border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;background:#ffffff24;color:#fff;cursor:pointer;flex:0 0 auto}
   #studyTimer.break{background:#7a4b0b}
 
-  #legacyBtn{position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:92%;z-index:65;border:0;border-radius:999px;padding:11px 16px;background:#b26a00;color:#fff;font:inherit;font-size:13px;font-weight:800;box-shadow:0 8px 22px #0b2a3c40;cursor:pointer}
-  #legacyBtn[hidden]{display:none}
   #legacyDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:16px;border:0;border-radius:22px 22px 0 0;color:var(--ink);max-height:90dvh;overflow:auto}
   #legacyDialog::backdrop{background:#12202b80}
   .legacy-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
@@ -546,6 +544,13 @@
     </div>
     <button type="button" class="set-edit" id="dispSave">تعديل</button>
   </div>
+  <div class="set-row" id="legacySection" hidden>
+    <div class="set-label">
+      <b>استرجاع بيانات النسخة القديمة</b>
+      <small>لو كنت بتستخدم التطبيق قبل الأكونتات، تقدر تجيب مهامك ورسايلك القديمة هنا.</small>
+    </div>
+    <button type="button" class="set-edit" id="legacyOpen">افتح</button>
+  </div>
   <p class="lock-err" id="dispErr" role="alert"></p>
   <div class="set-row">
     <div class="set-label">
@@ -628,7 +633,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T18:30";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T18:45";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -2943,6 +2948,7 @@
     if (dLine) dLine.textContent = my0.name || "—";
     var dnErr = document.getElementById("dispErr");
     if (dnErr) dnErr.textContent = "";
+    try { refreshLegacySection(); } catch(e){}
     refreshSettings();
     try { settingsDialog.showModal(); } catch(e){}
   }
@@ -3078,6 +3084,10 @@
     });
   }
   document.getElementById("dispSave").addEventListener("click", changeDisplayName);
+  document.getElementById("legacyOpen").addEventListener("click", function(){
+    try { settingsDialog.close(); } catch(e){}
+    openLegacyDialog();
+  });
   document.getElementById("userEdit").addEventListener("click", changeUsername);
   document.getElementById("backupGo").addEventListener("click", backupNow);
   document.getElementById("shortcutGo").addEventListener("click", installShortcut);
@@ -3814,7 +3824,7 @@
 
   // ================= ترحيل بيانات النسخة القديمة =================
   var LEGACY_URL = "https://jsonstorage.com/-HW1MwWJbDe0PM";
-  var legacyDoc = null, legacyBusy = false, legacyBtn = null;
+  var legacyDoc = null, legacyBusy = false;
   function loadLegacyDoc(){
     if (legacyDoc) return Promise.resolve(legacyDoc);
     return fetch(LEGACY_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){
@@ -3833,25 +3843,28 @@
     if (!my.legacyId) return true;
     return !(Array.isArray(my.pendingMsgs) && my.pendingMsgs.length);
   }
-  var renderInner = render;
-  render = function(){ renderInner.apply(null, arguments); try { ensureLegacyBtn(); } catch(e){} };
-  function ensureLegacyBtn(){
-    if (legacyBtn){
-      var my0 = mine();
-      legacyBtn.textContent = (my0 && my0.legacyId)
-        ? "رجّع رسايل النسخة القديمة"
-        : "عندك بيانات من النسخة القديمة؟ اربطها بأكونتك";
-      legacyBtn.hidden = !legacyEligible();
-      return;
-    }
-    legacyBtn = document.createElement("button");
-    legacyBtn.id = "legacyBtn";
-    legacyBtn.type = "button";
-    legacyBtn.className = "legacy-btn";
-    legacyBtn.textContent = "عندك بيانات من النسخة القديمة؟ اربطها بأكونتك";
-    legacyBtn.hidden = true;
-    legacyBtn.addEventListener("click", openLegacyDialog);
-    document.body.appendChild(legacyBtn);
+  // القسم ده جوه الإعدادات بس، وبيظهر لأصحاب البيانات القديمة فقط
+  function normalizeName(s){ return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function legacyLooksMine(){
+    var my = mine();
+    if (!my) return false;
+    if (my.legacyId) return true;                       // مربوط بالفعل بالاسم القديم
+    var mineNames = [normalizeName(my.name), normalizeName(my.username)].filter(Boolean);
+    if (!mineNames.length || !legacyDoc) return false;
+    var people = legacyDoc.people || {};
+    return Object.keys(people).some(function(id){
+      return mineNames.indexOf(normalizeName(people[id] && people[id].name)) >= 0;
+    });
+  }
+  function refreshLegacySection(){
+    var sec = document.getElementById("legacySection");
+    if (!sec) return;
+    var my = mine();
+    if (!my){ sec.hidden = true; return; }
+    if (my.legacyId && Array.isArray(my.pendingMsgs) && my.pendingMsgs.length){ sec.hidden = true; return; }
+    if (legacyLooksMine()){ sec.hidden = false; return; }
+    sec.hidden = true;
+    loadLegacyDoc().then(function(){ if (legacyLooksMine()) sec.hidden = false; }).catch(function(){});
   }
   function closeLegacyDialog(){
     var d = document.getElementById("legacyDialog");
@@ -3860,8 +3873,6 @@
   function openLegacyDialog(){
     if (legacyBusy) return;
     legacyBusy = true;
-    ensureLegacyBtn();
-    if (legacyBtn) legacyBtn.hidden = true;
     loadLegacyDoc().then(function(doc){
       var people = (doc && doc.people) || {};
       var ids = Object.keys(people);
@@ -3878,8 +3889,8 @@
         '<p class="lock-err" id="legacyErr" role="alert"></p>';
       document.body.appendChild(dlg);
       dlg.showModal();
-      document.getElementById("legacyClose").addEventListener("click", function(){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); });
-      dlg.addEventListener("click", function(e){ if (e.target === dlg){ closeLegacyDialog(); legacyBusy = false; ensureLegacyBtn(); } });
+      document.getElementById("legacyClose").addEventListener("click", function(){ closeLegacyDialog(); legacyBusy = false; });
+      dlg.addEventListener("click", function(e){ if (e.target === dlg){ closeLegacyDialog(); legacyBusy = false; } });
       dlg.addEventListener("click", function(e){
         var row = e.target.closest("[data-old]");
         if (!row) return;
@@ -3889,7 +3900,6 @@
       });
     }).catch(function(){
       legacyBusy = false;
-      ensureLegacyBtn();
       setStatus("مش قادر أجيب البيانات القديمة — جرّب تاني", true);
     });
   }
@@ -3969,6 +3979,7 @@
     render(); save();
     var msgCount = chatAdded + (typeof pendingAdded === "number" ? pendingAdded : 0);
     setStatus("اتنقل " + added + " مهمة" + (msgCount ? (" و" + msgCount + " رسالة") : "") + " ✓");
+    try { refreshLegacySection(); } catch(e){}
     setTimeout(function(){ setStatus(""); }, 4000);
   }
 
