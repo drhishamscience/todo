@@ -381,6 +381,8 @@
   .legacy-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:inherit;cursor:pointer;text-align:start}
   .legacy-row small{color:var(--muted);font-size:12px}
   html[data-theme="dark"] .legacy-row{background:#101a24}
+  .set-edit{border:0;border-radius:9px;padding:8px 14px;font:inherit;font-weight:800;background:var(--brand-soft);color:var(--brand);cursor:pointer}
+  html[data-theme="dark"] .set-edit{background:#12332f;color:#2dd4bf}
   .link-form{display:flex;gap:8px;margin-top:8px}
   .link-form input{flex:2;border:1.5px solid var(--line);border-radius:11px;padding:11px;font:inherit;background:#fff;color:var(--ink)}
   html[data-theme="dark"] .link-form input{background:#101a24;color:var(--ink)}
@@ -532,13 +534,17 @@
   </div>
   <div class="set-row">
     <div class="set-label">
-      <b>الاسم اللي يظهر لأصحابك</b>
-      <small>ده الاسم اللي بيبان في المهام والرسايل والرومات — مش لازم يكون اليوزرنيم.</small>
+      <b>اليوزرنيم</b>
+      <small id="userLine">—</small>
     </div>
+    <button type="button" class="set-edit" id="userEdit">تعديل</button>
   </div>
-  <div class="set-actions">
-    <input id="dispName" type="text" maxlength="24" placeholder="اسمك الظاهر" style="flex:2;border:1.5px solid var(--line);border-radius:11px;padding:11px;font:inherit;background:#fff;color:var(--ink)">
-    <button type="button" id="dispSave">حفظ الاسم</button>
+  <div class="set-row">
+    <div class="set-label">
+      <b>الاسم اللي يظهر لأصحابك</b>
+      <small id="dispLine">—</small>
+    </div>
+    <button type="button" class="set-edit" id="dispSave">تعديل</button>
   </div>
   <p class="lock-err" id="dispErr" role="alert"></p>
   <div class="set-row">
@@ -622,7 +628,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T17:30";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T17:55";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -2930,8 +2936,11 @@
     if (!me || !state.people[me.id]) return;
     var acc = document.getElementById("accLine");
     if (acc) acc.textContent = "@" + ((me && me.username) || me.name || "");
-    var dnEl = document.getElementById("dispName");
-    if (dnEl) dnEl.value = (mine() && mine().name) || "";
+    var my0 = mine() || {};
+    var uLine = document.getElementById("userLine");
+    if (uLine) uLine.textContent = "@" + (my0.username || "—");
+    var dLine = document.getElementById("dispLine");
+    if (dLine) dLine.textContent = my0.name || "—";
     var dnErr = document.getElementById("dispErr");
     if (dnErr) dnErr.textContent = "";
     refreshSettings();
@@ -3020,21 +3029,57 @@
     applyTheme();
   });
   document.getElementById("logoutGo").addEventListener("click", doLogout);
-  document.getElementById("dispSave").addEventListener("click", function(){
-    var el = document.getElementById("dispName");
-    var err = document.getElementById("dispErr");
-    var v = String((el && el.value) || "").trim().slice(0, 24);
+  function changeDisplayName(){
     var my = mine();
+    var err = document.getElementById("dispErr");
     if (!my) return;
+    var v = prompt("الاسم اللي يظهر لأصحابك:", my.name || "");
+    if (v === null) return;
+    v = String(v).trim().slice(0, 24);
     if (!v){ if (err) err.textContent = "اكتب اسم مش فاضي"; return; }
     if (err) err.textContent = "";
     my.name = v;
     my.updated = Date.now();
     try { localStorage.setItem(LS_NAME, v); } catch(e){}
-    try { syncRoomNames(); } catch(e){}
     render(); save();
     setStatus("الاسم اتغيّر ✓");
-  });
+  }
+  function changeUsername(){
+    var my = mine();
+    var err = document.getElementById("dispErr");
+    if (!my || !fbUser) return;
+    var cur = String(my.username || "");
+    var v = prompt("اليوزرنيم الجديد (حروف إنجليزي وأرقام، ٣–٢٠):", cur);
+    if (v === null) return;
+    var u = String(v).trim().toLowerCase().replace(/^@/, "");
+    if (err) err.textContent = "";
+    if (!validUname(u)){ if (err) err.textContent = "اليوزرنيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"; return; }
+    if (u === cur) return;
+    setStatus("بيتغيّر اليوزرنيم…");
+    fbDb.collection("usernames").doc(u).get().then(function(snap){
+      if (snap.exists) throw new Error("اليوزرنيم ده محجوز — جرّب واحد تاني");
+      return fbUser.updateEmail(unameToEmail(u));
+    }).then(function(){
+      return fbDb.collection("usernames").doc(u).set({ uid: myUid() });
+    }).then(function(){
+      if (!cur) return null;
+      return fbDb.collection("usernames").doc(cur).delete().catch(function(){});
+    }).then(function(){
+      my.username = u;
+      my.updated = Date.now();
+      render(); save();
+      setStatus("اليوزرنيم اتغيّر ✓ — ادخل بيه من المرة الجاية");
+      refreshSettings();
+    }).catch(function(e){
+      var c = (e && e.code) || "";
+      var msg = (e && e.message) || "مش قادر أغيّر اليوزرنيم";
+      if (c === "auth/requires-recent-login") msg = "محتاج تدخل تاني الأول: اخرج وادخل، وبعدها غيّر اليوزرنيم";
+      setStatus("");
+      if (err) err.textContent = msg;
+    });
+  }
+  document.getElementById("dispSave").addEventListener("click", changeDisplayName);
+  document.getElementById("userEdit").addEventListener("click", changeUsername);
   document.getElementById("backupGo").addEventListener("click", backupNow);
   document.getElementById("shortcutGo").addEventListener("click", installShortcut);
   document.getElementById("pdfGo").addEventListener("click", exportPdf);
@@ -4255,6 +4300,13 @@
     });
     var peers = {};
     var myLegacy = String(my.legacyId || "");
+    // أرشيفات قديمة (قبل ما نسجّل legacySender): نجيب مرسل كل رسالة من المستند القديم
+    var missingSender = shared.some(function(m){ return !m.legacySender; });
+    if (missingSender && legacyDoc && legacyDoc.chat && Array.isArray(legacyDoc.chat.messages)){
+      var byIdSrc = {};
+      legacyDoc.chat.messages.forEach(function(m){ if (m && m.id) byIdSrc[String(m.id)] = String(m.senderId || ""); });
+      shared.forEach(function(m){ if (!m.legacySender && byIdSrc[String(m.id)]) m.legacySender = byIdSrc[String(m.id)]; });
+    }
     shared.forEach(function(m){
       var sid = String(m.legacySender || m.senderId || "");
       if (sid === myUid() || (myLegacy && sid === myLegacy)) return;
@@ -4263,6 +4315,10 @@
       peers[key] = (peers[key] || 0) + 1;
     });
     var keys = Object.keys(peers);
+    if ((keys.length !== 1 || keys[0].charAt(0) === "?") && missingSender && !legacyDoc){
+      loadLegacyDoc().then(function(){ try { if (mergeSharedArchive()) save(); } catch(e){} }).catch(function(){});
+      return 0;
+    }
     if (keys.length !== 1 || keys[0].charAt(0) === "?") return 0;
     var peer = keys[0];
     var out = [], moved = 0;
