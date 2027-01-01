@@ -387,6 +387,7 @@
   @media(min-width:601px){#roomDialog{inset:0;margin:auto;border-radius:20px}}
   #roomDialog input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px;font:inherit;background:#fff;color:var(--ink)}
   html[data-theme="dark"] #roomDialog input{background:#101a24;color:var(--ink);border-color:var(--line)}
+  #roomDialog [hidden]{display:none !important}
   #roomDialog .set-actions{display:flex;gap:8px;margin:0 0 10px}
   #roomDialog .set-actions button{flex:1;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;background:var(--brand);color:#fff;cursor:pointer}
   #roomDialog .lock-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.6}
@@ -660,7 +661,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T15:20";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-01T15:35";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -872,6 +873,9 @@
     remote.id = me.id;
     remote.name = my.name;
     remote.legacyId = remote.legacyId || my.legacyId || "";
+    remote.pendingMsgs = (Array.isArray(my.pendingMsgs) && my.pendingMsgs.length)
+      ? my.pendingMsgs
+      : (Array.isArray(remote.pendingMsgs) ? remote.pendingMsgs : []);
     remote.joined = remote.joined || my.joined || nowMs();
     var byId = new Map();
     (Array.isArray(remote.tasks) ? remote.tasks : []).forEach(function(t){
