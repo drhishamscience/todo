@@ -3878,6 +3878,17 @@
     setStatus("بتتبعت\u2026");
     cacheChat([message]);
     knownMsgIds.add(idStr(message.id));
+    /* عرض فوري: الرسالة تظهر في الشات قبل ما الكتابة تخلص */
+    try {
+      if (!state.chat) state.chat = {};
+      if (!Array.isArray(state.chat.messages)) state.chat.messages = [];
+      if (!state.chat.messages.some(function(m){ return m && idStr(m.id) === idStr(message.id); })){
+        state.chat.messages.push(message);
+      }
+      chatInput.value = "";
+      setStatus("");
+      renderChat(true);
+    } catch(e){}
     try { pushNotify(chatPeer, person.name, text); } catch(e){}
 
     function verify(check){
