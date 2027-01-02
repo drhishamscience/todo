@@ -704,12 +704,22 @@
   .gate .gate-link,.gate .gate-out{display:inline;width:auto;background:none;border:0;box-shadow:none;color:var(--brand);font:inherit;font-weight:700;padding:0;margin:0;min-height:0}
   .gate .gate-note{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.6}
 
-  #pwDialog .pw-hint{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.6}
-  #pwDialog input{margin-bottom:10px}
-  #pwDialog .set-actions{margin-top:4px}
-  #pwDialog .set-actions button{width:100%;background:var(--brand);color:var(--on-brand);border:0;border-radius:var(--r-sm);padding:12px;font-weight:700;font-family:var(--font)}
-
+  /* شاشة تغيير الباسورد بنفس هوية باقي الديالوجات */
+  #pwDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;padding:18px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -10px 40px #0b2a3c2e}
+  #pwDialog::backdrop{background:#12202b80}
+  @media(min-width:601px){#pwDialog{inset:0;margin:auto;width:min(92%,470px);border-radius:22px}}
+  #pwDialog .picker-head{padding:0 0 4px}
+  #pwDialog .picker-head h2{font-family:var(--font);font-size:18px;font-weight:700;color:var(--ink);margin:0}
+  #pwDialog .picker-head button{min-width:38px;min-height:38px;border:0;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;cursor:pointer}
+  #pwDialog .pw-hint{font-size:13px;color:var(--muted);margin:4px 2px 14px;line-height:1.75}
+  #pwDialog input{width:100%;box-sizing:border-box;margin:0 0 10px;min-height:50px;padding:13px 16px;background:var(--card-2);border:1.5px solid var(--line-strong);border-radius:14px;font-family:var(--font);font-size:15px;color:var(--ink);direction:rtl;text-align:right}
+  #pwDialog input::placeholder{color:var(--muted)}
+  #pwDialog input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+  #pwDialog .lock-err{min-height:20px;margin:2px 2px 10px;font-size:13px;font-weight:700;color:var(--danger);text-align:right}
   #pwDialog .lock-err.ok{color:var(--online,#2E8B6E)}
+  #pwDialog .set-actions{margin:0}
+  #pwDialog .set-actions button{width:100%;border:0;border-radius:16px;padding:15px;font-family:var(--font);font-size:15px;font-weight:700;background:var(--brand);color:var(--on-brand);box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 26%,transparent)}
+  #pwDialog .set-actions button:disabled{opacity:.6;box-shadow:none}
 
 </style>
 </head>
@@ -5355,7 +5365,7 @@
 /* تسجيل الـservice worker — يخلي الصفحة تتثبت كتطبيق وتفتح أوفلاين */
 // ---------- إنترو أول فتح: الحلقة بترسم نفسها والاسم بيطلع (مرة واحدة في الصفحة) ----------
 function fillIconButtons(){
-  [["taskDlgClose","close"],["subClose","close"],["chatClose","close"],["chatBack","back"],["chatSetBtn","gear"],["stStop","close"]].forEach(function(pair){
+  [["taskDlgClose","close"],["subClose","close"],["chatClose","close"],["chatBack","back"],["chatSetBtn","gear"],["stStop","close"],["pwClose","close"],["settingsClose","close"]].forEach(function(pair){
     var el = document.getElementById(pair[0]);
     if (el && !el.querySelector("svg")) el.innerHTML = ico(pair[1]);
   });
