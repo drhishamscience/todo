@@ -325,9 +325,21 @@
   .t-badges .due.late{background:#fdecec;color:#b42318;font-weight:700}
   .t-badges .rep{background:#eef7f4;color:#0f766e}
   li.late .t-title{color:#b42318}
-  #app ul.tasks li{transition:transform .14s ease}
+  /* صف المهمة: المحتوى بيتزحلق والسحب بيطلّع أزرار (تعديل/إنجاز/حذف) وراه */
+  #app ul.tasks li[data-id]{display:block;padding:0;position:relative;overflow:hidden}
+  #app ul.tasks li .rowmain{display:flex;align-items:flex-start;gap:10px;padding:11px 2px;background:var(--card);position:relative;z-index:2;transition:transform .16s ease;will-change:transform}
+  #app ul.tasks li:not(.has-sacts) .rowmain{background:transparent}
+  #app ul.tasks li.swiping .rowmain{transition:none}
   #app ul.tasks li.dragging{opacity:.9;box-shadow:0 8px 22px #0b2a3c33;background:#fff;border-radius:10px;z-index:5}
-  #app ul.tasks li.swiping{transition:none}
+  #app ul.tasks li.dragging .rowmain{background:transparent}
+  .sacts{position:absolute;top:0;bottom:0;display:flex;align-items:stretch;z-index:1}
+  .sacts.right{right:0}
+  .sacts.left{left:0}
+  .sacts button{width:56px;border:0;padding:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:#41525f}
+  .sacts button .ic{font-size:21px;line-height:1}
+  .sacts button[data-sact="done"]{background:var(--brand)}
+  .sacts button[data-sact="del"]{background:#b42318}
+  .sacts button:active{filter:brightness(.9)}
   li.sel{background:#eaf6f4;border-radius:10px}
   .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:#0b2a3c;color:#fff;font-size:12px}
   .bulk b{font-weight:800}
@@ -381,6 +393,21 @@
   #taskDialog .dlg-actions button{flex:1;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;cursor:pointer;background:var(--brand);color:#fff}
   #taskDialog .dlg-actions button.ghost{background:#eef2f5;color:#4a5b6a}
   #taskDialog .dlg-title{font-size:13px;color:var(--muted);margin:6px 0 0;overflow-wrap:anywhere}
+
+  /* حوار داخلي بدل confirm/prompt (الويب فيو مش بيعرضهم) */
+  #askDialog{inset:auto 0 0;margin:0 auto;width:min(100%,555px);max-width:100%;max-height:92dvh;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;color:var(--ink);background:var(--card)}
+  #askDialog::backdrop{background:#12202b80}
+  @media(min-width:601px){#askDialog{inset:0;margin:auto;border-radius:20px}}
+  #askDialog .ask-msg{margin:0;font-size:15px;font-weight:700;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+  #askDialog input{width:100%;margin-top:10px;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff}
+  html[data-theme="dark"] #askDialog input{background:#101a24}
+  #askDialog .dlg-actions{display:flex;gap:8px;margin-top:14px}
+  #askDialog .dlg-actions button{flex:1;border:0;border-radius:11px;padding:12px;font:inherit;font-weight:800;cursor:pointer;background:var(--brand);color:#fff}
+  #askDialog .dlg-actions button.ghost{background:#eef2f5;color:#4a5b6a}
+  #askDialog .dlg-actions button.danger{background:#b42318}
+  html[data-theme="dark"] #askDialog .dlg-actions button.ghost{background:#22303d;color:#c6d3df}
+  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:#0b2a3c;color:#fff;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:200;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0b2a3c44}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
 
   /* مؤقت المذاكرة */
   #studyTimer{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,555px);z-index:70;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0b2a3c;color:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0b2a3c40}
@@ -461,6 +488,15 @@
   <p class="dlg-title" id="subTitle"></p>
   <ul id="subList" aria-label="بنود المهمة"></ul>
   <form id="subForm"><input id="subInput" placeholder="بند جديد" maxlength="120" autocomplete="off"><button type="submit">إضافة</button></form>
+</dialog>
+
+<dialog id="askDialog" aria-labelledby="askMsg">
+  <p class="ask-msg" id="askMsg"></p>
+  <input id="askInput" type="text" maxlength="500" autocomplete="off" hidden>
+  <div class="dlg-actions">
+    <button id="askOk" type="button">أيوه</button>
+    <button id="askNo" type="button" class="ghost">لأ</button>
+  </div>
 </dialog>
 
 <div id="studyTimer" hidden>
@@ -681,7 +717,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-02T13:50";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-02T15:19";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1179,6 +1215,13 @@
     setTimeout(function(){ try { inp.focus(); } catch(e){} }, 150);
   }
 
+  function swipeBtns(t){
+    var done = !!t.done;
+    return '<button type="button" data-sact="edit" aria-label="تعديل المهمة" title="تعديل"><span class="ic">✎</span></button>' +
+      '<button type="button" data-sact="done" aria-label="' + (done ? "ترجيع المهمة" : "إنجاز المهمة") + '" title="' + (done ? "ترجيع" : "إنجاز") + '"><span class="ic">' + (done ? "↩" : "✓") + '</span></button>' +
+      '<button type="button" data-sact="del" aria-label="حذف المهمة" title="حذف"><span class="ic">🗑</span></button>';
+  }
+
   function render(){
     if (!me || !state.people[me.id] || isRemoved(me.id)) { renderGate(); return; }
     try { hydrateLegacyPeers(); } catch(e){}
@@ -1225,10 +1268,16 @@
       tasks.forEach(function(t){
         var sel = selSet.has(t.id);
         var on = selMode ? sel : t.done;
-        html += '<li class="' + (t.done ? "done " : "") + (isLate(t) ? "late " : "") + (sel ? "sel" : "") + '" data-id="' + esc(t.id) + '">' +
-          '<div class="box ' + (on ? "on" : "") + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + (selMode ? (sel ? "محدد" : "مش محدد") : (t.done ? "تم" : "لسه")) + '" data-act="toggle">' + (on ? "✓" : "") + '</div>' +
-          '<div class="t" data-act="' + (selMode ? "sel" : "edit") + '"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + taskDueHtml(t) + taskPriHtml(t) + doneByHtml(t) + '</div>' +
-          '<div class="acts">' + (selMode ? "" : '<button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="due" title="وقت المهمة" aria-label="وقت المهمة">🕒</button><button data-act="sub" title="بنود المهمة" aria-label="بنود المهمة">≡</button><button data-act="del" title="حذف">✕</button>') + '</div>' +
+        var panels = selMode ? "" :
+          '<div class="sacts right">' + swipeBtns(t) + '</div>' +
+          '<div class="sacts left">' + swipeBtns(t) + '</div>';
+        html += '<li class="' + (t.done ? "done " : "") + (isLate(t) ? "late " : "") + (sel ? "sel " : "") + (selMode ? "" : "has-sacts ") + '" data-id="' + esc(t.id) + '">' +
+          panels +
+          '<div class="rowmain">' +
+            '<div class="box ' + (on ? "on" : "") + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + (selMode ? (sel ? "محدد" : "مش محدد") : (t.done ? "تم" : "لسه")) + '" data-act="toggle">' + (on ? "✓" : "") + '</div>' +
+            '<div class="t" data-act="' + (selMode ? "sel" : "edit") + '"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + taskDueHtml(t) + taskPriHtml(t) + doneByHtml(t) + '</div>' +
+            '<div class="acts">' + (selMode ? "" : '<button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="due" title="وقت المهمة" aria-label="وقت المهمة">🕒</button><button data-act="sub" title="بنود المهمة" aria-label="بنود المهمة">≡</button><button data-act="del" title="حذف">✕</button>') + '</div>' +
+          '</div>' +
         '</li>';
       });
       html += '</ul>';
@@ -1323,23 +1372,25 @@
         if (!d || d.app !== "todo" || !Array.isArray(d.tasks)) throw new Error("bad");
         var my = mine();
         if (!my) return;
-        if (!confirm("الاسترجاع هيستبدل مهامك الحالية بـ " + d.tasks.length + " مهمة من الملف. نكمل؟")) return;
-        var keepIds = {};
-        d.tasks.forEach(function(t){ if (t && t.id) keepIds[idStr(t.id)] = 1; });
-        (my.tasks || []).forEach(function(t){ if (t && t.id && !keepIds[idStr(t.id)]) rememberDeleted(t.id); });
-        my.tasks = d.tasks.filter(function(t){ return t && t.title; }).map(function(t){
-          var c = JSON.parse(JSON.stringify(t));
-          if (!c.id) c.id = uid();
-          if (!c.ts) c.ts = Date.now();
-          if (!c.ord) c.ord = c.ts;
-          return c;
+        askConfirm("الاسترجاع هيستبدل مهامك الحالية بـ " + d.tasks.length + " مهمة من الملف. نكمل؟", { ok: "كمّل" }).then(function(ok){
+          if (!ok) return;
+          var keepIds = {};
+          d.tasks.forEach(function(t){ if (t && t.id) keepIds[idStr(t.id)] = 1; });
+          (my.tasks || []).forEach(function(t){ if (t && t.id && !keepIds[idStr(t.id)]) rememberDeleted(t.id); });
+          my.tasks = d.tasks.filter(function(t){ return t && t.title; }).map(function(t){
+            var c = JSON.parse(JSON.stringify(t));
+            if (!c.id) c.id = uid();
+            if (!c.ts) c.ts = Date.now();
+            if (!c.ord) c.ord = c.ts;
+            return c;
+          });
+          if (Array.isArray(d.log)) my.log = d.log.slice(-200);
+          if (Array.isArray(d.marks)){ try { storeStudied(new Set(d.marks)); } catch(e){} }
+          my.updated = Date.now();
+          render(); save();
+          setTimeout(function(){ save(); }, 900);
+          toast("اترجعت " + my.tasks.length + " مهمة ✓");
         });
-        if (Array.isArray(d.log)) my.log = d.log.slice(-200);
-        if (Array.isArray(d.marks)){ try { storeStudied(new Set(d.marks)); } catch(e){} }
-        my.updated = Date.now();
-        render(); save();
-        setTimeout(function(){ save(); }, 900);
-        setStatus("اترجعت ✓");
       } catch(e){ setStatus("الملف مش نسخة صالحة", true); }
     };
     reader.readAsText(file);
@@ -1851,14 +1902,111 @@
     my.updated = Date.now();
     render(); save();
   }
+  // ---------- حوارات جوه الصفحة بدل confirm/prompt ----------
+  // الويب فيو في تطبيق أندرويد مبيعرضش حوارات المتصفح: confirm بيرجع false وprompt بيرجع null
+  // من غير أي رسالة — فالحذف والتعديل كانوا بيقفوا ساكتين. الحوار ده جوه الصفحة فبيشتغل في أي مكان.
+  function askDialog(o){
+    o = o || {};
+    var el = document.getElementById("askDialog");
+    if (!el || typeof el.showModal !== "function"){
+      if (o.input) return Promise.resolve(window.prompt(o.message, o.value || ""));
+      return Promise.resolve(window.confirm(o.message));
+    }
+    return new Promise(function(resolve){
+      var msgEl = document.getElementById("askMsg");
+      var inp = document.getElementById("askInput");
+      var ok = document.getElementById("askOk");
+      var no = document.getElementById("askNo");
+      var settled = false;
+      function finish(v){
+        if (settled) return;
+        settled = true;
+        ok.removeEventListener("click", onOk);
+        no.removeEventListener("click", onNo);
+        el.removeEventListener("cancel", onCancel);
+        el.removeEventListener("close", onClose);
+        try { if (el.open) el.close(); } catch(e){}
+        resolve(v);
+      }
+      function onOk(){ finish(o.input ? inp.value : true); }
+      function onNo(){ finish(o.input ? null : false); }
+      function onCancel(e){ if (e && e.preventDefault) e.preventDefault(); finish(o.input ? null : false); }
+      function onClose(){ finish(o.input ? null : false); }
+      msgEl.textContent = o.message || "";
+      inp.hidden = !o.input;
+      inp.value = o.input ? (o.value || "") : "";
+      ok.textContent = o.okText || "أيوه";
+      no.textContent = o.cancelText || "لأ";
+      ok.className = o.danger ? "danger" : "";
+      ok.addEventListener("click", onOk);
+      no.addEventListener("click", onNo);
+      el.addEventListener("cancel", onCancel);
+      el.addEventListener("close", onClose);
+      try { el.showModal(); } catch(e){ finish(o.input ? (o.value || "") : true); return; }
+      setTimeout(function(){
+        try { if (o.input){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } else ok.focus(); } catch(e){}
+      }, 40);
+    });
+  }
+  function askConfirm(msg, o){
+    o = o || {};
+    return askDialog({ message: msg, okText: o.ok || "أيوه", cancelText: o.cancel || "لأ", danger: !!o.danger });
+  }
+  function askPrompt(msg, def){
+    return askDialog({ message: msg, input: true, value: def || "", okText: "حفظ", cancelText: "إلغاء" });
+  }
+  (function(){
+    var i = document.getElementById("askInput");
+    if (i) i.addEventListener("keydown", function(e){
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      var b = document.getElementById("askOk");
+      if (b) b.click();
+    });
+  })();
+
+  var toastEl = null, toastTimer = null;
+  function toast(msg){
+    if (!msg) return;
+    if (!toastEl){
+      toastEl = document.createElement("div");
+      toastEl.id = "toast";
+      toastEl.setAttribute("role", "status");
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, 2200);
+  }
+
+  function editTaskTitle(t, my){
+    if (!t || !my) return;
+    askPrompt("عدّل المهمة:", t.title).then(function(v){
+      if (v === null) return;
+      v = String(v).trim().slice(0, 140);
+      if (!v || v === t.title) return;
+      t.title = v;
+      t.upd = nowMs();
+      my.updated = nowMs();
+      render(); save();
+      toast("اتعدلت ✓");
+    });
+  }
+
   function deleteTaskById(id, my){
-    if (!confirm("تحذف المهمة دي؟")) return false;
-    rememberDeleted(id);
-    my.tasks = (my.tasks || []).filter(function(x){ return !x || x.id !== id; });
-    if (timer && timer.id === id) stopTimer();
-    my.updated = Date.now();
-    render(); save();
-    return true;
+    return askConfirm("تحذف المهمة دي؟", { danger: true, ok: "احذف" }).then(function(ok){
+      if (!ok) return false;
+      my = my || mine();
+      if (!my) return false;
+      rememberDeleted(id);
+      my.tasks = (my.tasks || []).filter(function(x){ return !x || x.id !== id; });
+      if (timer && timer.id === id) stopTimer();
+      my.updated = Date.now();
+      render(); save();
+      toast("اتحذفت ✓");
+      return true;
+    });
   }
   function reorderBy(id, ddy){
     var my = mine();
@@ -1878,28 +2026,82 @@
     my.updated = Date.now();
     render(); save();
   }
+  // سحب الصف: بيطلّع أزرار (تعديل/إنجاز/حذف) بدل ما ينفّذ على طول.
+  // الضغط المطوّل لسه بيسحب الصف لإعادة الترتيب.
+  var SWIPE_W = 168;      // عرض الأزرار التلاتة
+  var swipeOpen = null;   // الصف اللي أزراره ظاهرة
+  function swipePanel(li){ return li ? li.querySelector(".rowmain") : null; }
+  function closeSwipe(){
+    if (!swipeOpen) return;
+    var li = swipeOpen;
+    swipeOpen = null;
+    var rm = swipePanel(li);
+    if (rm) rm.style.transform = "";
+    li.classList.remove("open", "swiping");
+    li.removeAttribute("data-side");
+  }
+  function openSwipe(li, side){
+    if (!li) return;
+    if (swipeOpen && swipeOpen !== li) closeSwipe();
+    swipeOpen = li;
+    li.classList.add("open");
+    li.setAttribute("data-side", side);
+    var rm = swipePanel(li);
+    if (rm) rm.style.transform = "translateX(" + (side === "left" ? SWIPE_W : -SWIPE_W) + "px)";
+  }
+  document.addEventListener("pointerdown", function(e){
+    if (!swipeOpen) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("li[data-id]")) return;
+    closeSwipe();
+  }, true);
+  function handleSwipeAct(act, id){
+    var my = mine();
+    if (!my) return;
+    var t = (my.tasks || []).filter(function(x){ return x && x.id === id; })[0];
+    closeSwipe();
+    if (!t) return;
+    if (act === "done"){
+      toggleTaskDone(t, my);
+      toast(t.done ? "تمت ✓" : "رجعت للمتبقي");
+    } else if (act === "edit"){
+      editTaskTitle(t, my);
+    } else if (act === "del"){
+      deleteTaskById(id, my);
+    }
+  }
   function attachGestures(){
     var list = $app.querySelector("ul.tasks");
     if (!list || list.__g) return;
     list.__g = true;
-    var startX = 0, startY = 0, el = null, id = null, longTimer = null, mode = null, dx = 0, dy = 0;
+    var startX = 0, startY = 0, el = null, id = null, longTimer = null, mode = null, dx = 0, dy = 0, base = 0, off = 0;
     function reset(){
       clearTimeout(longTimer);
-      if (el){ el.style.transform = ""; el.style.zIndex = ""; el.classList.remove("dragging", "swiping"); }
-      el = null; id = null; mode = null; dx = 0; dy = 0;
+      if (el){
+        el.classList.remove("dragging", "swiping");
+        var rm = swipePanel(el);
+        if (rm){
+          if (swipeOpen === el) rm.style.transform = "translateX(" + (el.getAttribute("data-side") === "left" ? SWIPE_W : -SWIPE_W) + "px)";
+          else rm.style.transform = "";
+        }
+      }
+      el = null; id = null; mode = null; dx = 0; dy = 0; base = 0; off = 0;
     }
     list.addEventListener("touchstart", function(e){
-      if (selMode || e.touches.length !== 1) return;
+      if (e.touches.length !== 1) return;
+      if (selMode) return;
       var li = e.target.closest("li[data-id]");
       if (!li) return;
       el = li; id = li.getAttribute("data-id");
       startX = e.touches[0].clientX; startY = e.touches[0].clientY;
       dx = 0; dy = 0; mode = null;
+      base = (swipeOpen === li) ? (li.getAttribute("data-side") === "left" ? SWIPE_W : -SWIPE_W) : 0;
+      off = base;
       longTimer = setTimeout(function(){
-        if (mode || !el) return;
+        if (mode || !el || base) return;
         mode = "drag";
         el.classList.add("dragging");
-        try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){}
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch(err){}
       }, 500);
     }, { passive: true });
     list.addEventListener("touchmove", function(e){
@@ -1909,30 +2111,40 @@
       if (!mode && (Math.abs(dx) > 8 || Math.abs(dy) > 8)){
         clearTimeout(longTimer);
         mode = Math.abs(dx) > Math.abs(dy) ? "swipe" : "vscroll";
+        if (mode === "swipe"){
+          if (swipeOpen && swipeOpen !== el) closeSwipe();
+          el.classList.add("swiping");
+        }
       }
       if (mode === "swipe"){
         e.preventDefault();
-        el.classList.add("swiping");
-        el.style.transform = "translateX(" + Math.max(-120, Math.min(120, dx)) + "px)";
+        off = Math.max(-SWIPE_W, Math.min(SWIPE_W, base + dx));
+        var rm = swipePanel(el);
+        if (rm) rm.style.transform = "translateX(" + off + "px)";
       } else if (mode === "drag"){
         e.preventDefault();
-        el.style.transform = "translateY(" + dy + "px)";
+        var rm2 = swipePanel(el);
+        if (rm2) rm2.style.transform = "translateY(" + dy + "px)";
       }
     }, { passive: false });
     list.addEventListener("touchend", function(){
-      if (!el) { reset(); return; }
-      var theId = id, m = mode, ddx = dx, ddy = dy;
-      reset();
-      var my = mine();
-      if (!my) return;
+      if (!el){ reset(); return; }
+      var theEl = el, theId = id, m = mode, o = off, ddy = dy;
+      el.classList.remove("swiping");
+      clearTimeout(longTimer);
+      el = null; mode = null; id = null; dx = 0; dy = 0; base = 0; off = 0;
       if (m === "swipe"){
-        if (ddx > 70){
-          var t = (my.tasks || []).filter(function(x){ return x && x.id === theId; })[0];
-          if (t) toggleTaskDone(t, my);
-        } else if (ddx < -70){
-          deleteTaskById(theId, my);
+        if (o <= -SWIPE_W * 0.4) openSwipe(theEl, "right");
+        else if (o >= SWIPE_W * 0.4) openSwipe(theEl, "left");
+        else {
+          if (swipeOpen === theEl){ swipeOpen = null; theEl.removeAttribute("data-side"); }
+          var rm = swipePanel(theEl);
+          if (rm) rm.style.transform = "";
         }
       } else if (m === "drag"){
+        theEl.classList.remove("dragging");
+        var rm2 = swipePanel(theEl);
+        if (rm2) rm2.style.transform = "";
         reorderBy(theId, ddy);
       }
     });
@@ -2007,10 +2219,18 @@
           if (timer && timer.id === t.id) stopTimer();
         });
       } else if (act === "del"){
-        if (!confirm("تحذف " + ids.length + " مهمة؟")) return;
-        ids.forEach(rememberDeleted);
-        my.tasks = (my.tasks || []).filter(function(t){ return !t || ids.indexOf(t.id) < 0; });
-        if (timer && ids.indexOf(timer.id) >= 0) stopTimer();
+        var delIds = ids.slice();
+        askConfirm("تحذف " + delIds.length + " مهمة؟", { danger: true, ok: "احذف" }).then(function(ok){
+          if (!ok) return;
+          delIds.forEach(rememberDeleted);
+          my.tasks = (my.tasks || []).filter(function(t){ return !t || delIds.indexOf(t.id) < 0; });
+          if (timer && delIds.indexOf(timer.id) >= 0) stopTimer();
+          my.updated = Date.now();
+          selSet.clear();
+          render(); save();
+          toast("اتحذفت " + delIds.length + " مهمة ✓");
+        });
+        return;
       }
       my.updated = Date.now();
       selSet.clear();
@@ -2027,6 +2247,9 @@
         var li = e.target.closest("li[data-id]");
         if (!li) return;
         var id = li.getAttribute("data-id");
+        var sbtn = e.target.closest("[data-sact]");
+        if (sbtn){ handleSwipeAct(sbtn.getAttribute("data-sact"), id); return; }
+        if (swipeOpen){ closeSwipe(); return; }
         var my = mine();
         var t = (my.tasks || []).filter(function(x){ return x.id === id; })[0];
         if (!t) return;
@@ -2041,13 +2264,7 @@
         } else if (act === "toggle"){
           toggleTaskDone(t, my);
         } else if (act === "edit"){
-          var v = prompt("عدّل المهمة:", t.title);
-          if (v !== null && v.trim()){
-            t.title = v.trim().slice(0, 140);
-            t.upd = nowMs();
-            my.updated = nowMs();
-            render(); save();
-          }
+          editTaskTitle(t, my);
         } else if (act === "del"){
           deleteTaskById(id, my);
         }
@@ -2695,24 +2912,27 @@
   function editMessage(id){
     var m = chatMsgById(id);
     if (!m || m.deleted || !me || m.senderId !== me.id) return;
-    var v = prompt("عدّل الرسالة:", m.text || "");
-    if (v === null) return;
-    v = v.trim().slice(0, 500);
-    if (!v || v === m.text) return;
-    var ts = nowMs();
-    var updated = Object.assign({}, m, { text: v, editedAt: ts, upd: ts });
-    applyMessageWrite(updated, "اتعدلت الرسالة ✓", "مش قادر أعدّل الرسالة دلوقتي — جرّب تاني");
+    askPrompt("عدّل الرسالة:", m.text || "").then(function(v){
+      if (v === null) return;
+      v = v.trim().slice(0, 500);
+      if (!v || v === m.text) return;
+      var ts = nowMs();
+      var updated = Object.assign({}, m, { text: v, editedAt: ts, upd: ts });
+      applyMessageWrite(updated, "اتعدلت الرسالة ✓", "مش قادر أعدّل الرسالة دلوقتي — جرّب تاني");
+    });
   }
   function deleteMessage(id){
     var m = chatMsgById(id);
     if (!m || m.deleted || !me) return;
     var own = m.senderId === me.id;
-    if (!confirm(own ? "تحذف الرسالة دي عند الكل؟" : "تحذف رسالة " + (m.senderName || "حد") + " دي عند الكل؟")) return;
-    var ts = nowMs();
-    var nm = (mine() && mine().name) || me.name || "";
-    var updated = Object.assign({}, m, { deleted: true, deletedAt: ts, deletedBy: nm, text: "", upd: ts });
-    if (replyToId && idStr(replyToId) === idStr(id)) replyToId = "";
-    applyMessageWrite(updated, "اتحذفت الرسالة ✓", "مش قادر أحذف الرسالة دلوقتي — جرّب تاني");
+    askConfirm(own ? "تحذف الرسالة دي عند الكل؟" : "تحذف رسالة " + (m.senderName || "حد") + " دي عند الكل؟", { danger: true, ok: "احذف" }).then(function(ok){
+      if (!ok) return;
+      var ts = nowMs();
+      var nm = (mine() && mine().name) || me.name || "";
+      var updated = Object.assign({}, m, { deleted: true, deletedAt: ts, deletedBy: nm, text: "", upd: ts });
+      if (replyToId && idStr(replyToId) === idStr(id)) replyToId = "";
+      applyMessageWrite(updated, "اتحذفت الرسالة ✓", "مش قادر أحذف الرسالة دلوقتي — جرّب تاني");
+    });
   }
   chatMessagesEl.addEventListener("click", function(e){
     var gotoBtn = e.target.closest("[data-goto]");
@@ -3086,23 +3306,24 @@
     var my = mine();
     var err = document.getElementById("dispErr");
     if (!my) return;
-    var v = prompt("الاسم اللي يظهر لأصحابك:", my.name || "");
-    if (v === null) return;
-    v = String(v).trim().slice(0, 24);
-    if (!v){ if (err) err.textContent = "اكتب اسم مش فاضي"; return; }
-    if (err) err.textContent = "";
-    my.name = v;
-    my.updated = Date.now();
-    try { localStorage.setItem(LS_NAME, v); } catch(e){}
-    render(); save();
-    setStatus("الاسم اتغيّر ✓");
+    askPrompt("الاسم اللي يظهر لأصحابك:", my.name || "").then(function(v){
+      if (v === null) return;
+      v = String(v).trim().slice(0, 24);
+      if (!v){ if (err) err.textContent = "اكتب اسم مش فاضي"; return; }
+      if (err) err.textContent = "";
+      my.name = v;
+      my.updated = Date.now();
+      try { localStorage.setItem(LS_NAME, v); } catch(e){}
+      render(); save();
+      setStatus("الاسم اتغيّر ✓");
+    });
   }
   function changeUsername(){
     var my = mine();
     var err = document.getElementById("dispErr");
     if (!my || !fbUser) return;
     var cur = String(my.username || "");
-    var v = prompt("اليوزرنيم الجديد (حروف إنجليزي وأرقام، ٣–٢٠):", cur);
+    askPrompt("اليوزرنيم الجديد (حروف إنجليزي وأرقام، ٣–٢٠):", cur).then(function(v){
     if (v === null) return;
     var u = String(v).trim().toLowerCase().replace(/^@/, "");
     if (err) err.textContent = "";
@@ -3128,6 +3349,7 @@
       if (c === "auth/requires-recent-login") msg = "محتاج تدخل تاني الأول: اخرج وادخل، وبعدها غيّر اليوزرنيم";
       setStatus("");
       if (err) err.textContent = msg;
+    });
     });
   }
   document.getElementById("dispSave").addEventListener("click", changeDisplayName);
@@ -3913,10 +4135,12 @@
   }
 
   function doLogout(){
-    if (!confirm("تخرج من الأكونت؟")) return;
-    try { localStorage.removeItem(LS_ID); localStorage.removeItem(LS_NAME); } catch(e){}
-    try { pushLogout(); } catch(e){}
-    if (fbAuth) fbAuth.signOut().then(function(){ chatPeer = ""; });
+    askConfirm("تخرج من الأكونت؟", { ok: "اخرج" }).then(function(ok){
+      if (!ok) return;
+      try { localStorage.removeItem(LS_ID); localStorage.removeItem(LS_NAME); } catch(e){}
+      try { pushLogout(); } catch(e){}
+      if (fbAuth) fbAuth.signOut().then(function(){ chatPeer = ""; });
+    });
   }
 
   // ---- طبقة التخزين: Firestore بدل المستند المفتوح ----
@@ -4142,18 +4366,19 @@
 
   // شات جديد بيوزر نيم
   function openChatByUsername(){
-    var u = prompt("يوزر نيم اللي عايز تكلمه:");
-    if (!u) return;
-    var un = String(u).trim().toLowerCase().replace(/^@/, "");
-    if (!validUname(un)){ setStatus("يوزر نيم مش صحيح", true); return; }
-    fbDb.collection("usernames").doc(un).get().then(function(snap){
-      if (!snap.exists){ setStatus("مفيش حد باليوزر نيم ده", true); return; }
-      var uid = snap.data().uid;
-      if (uid === myUid()){ setStatus("ده أكونتك", true); return; }
-      if (!state.people[uid]) state.people[uid] = { id: uid, name: un, tasks: [], joined: 0, updated: 0 };
-      openChatGuarded();
-      openThread(uid);
-    }).catch(function(){ setStatus("مش قادر أدور على اليوزر نيم", true); });
+    askPrompt("يوزر نيم اللي عايز تكلمه:").then(function(u){
+      if (!u) return;
+      var un = String(u).trim().toLowerCase().replace(/^@/, "");
+      if (!validUname(un)){ setStatus("يوزر نيم مش صحيح", true); return; }
+      fbDb.collection("usernames").doc(un).get().then(function(snap){
+        if (!snap.exists){ setStatus("مفيش حد باليوزر نيم ده", true); return; }
+        var uid = snap.data().uid;
+        if (uid === myUid()){ setStatus("ده أكونتك", true); return; }
+        if (!state.people[uid]) state.people[uid] = { id: uid, name: un, tasks: [], joined: 0, updated: 0 };
+        openChatGuarded();
+        openThread(uid);
+      }).catch(function(){ setStatus("مش قادر أدور على اليوزر نيم", true); });
+    });
   }
 
   // إعادة تعريف الدوال القديمة اللي كانت بتتكلم مع المستند المفتوح
@@ -4520,9 +4745,11 @@
   function endLink(){
     var l = myLink();
     if (!l) return;
-    if (!confirm(l.status === "active" ? "تلغي المشاركة؟ مهامكم هتختفي من عند بعض." : "تلغي الطلب؟")) return;
-    fbDb.collection("links").doc(l.id).delete().then(function(){ setStatus("المشاركة اتلغت"); })
-      .catch(function(){ linkErr("مش قادر ألغي — جرّب تاني"); });
+    askConfirm(l.status === "active" ? "تلغي المشاركة؟ مهامكم هتختفي من عند بعض." : "تلغي الطلب؟", { ok: "الغي" }).then(function(ok){
+      if (!ok) return;
+      fbDb.collection("links").doc(l.id).delete().then(function(){ setStatus("المشاركة اتلغت"); })
+        .catch(function(){ linkErr("مش قادر ألغي — جرّب تاني"); });
+    });
   }
   function linkCardHtml(){
     var uid = myUid();
