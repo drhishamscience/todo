@@ -16,7 +16,7 @@
 <meta name="application-name" content="Loop">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Cairo:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Loop</title>
 <style>
   :root{
@@ -467,6 +467,157 @@
   #updateText{flex:1;min-width:0}
   #updateGo{border:0;border-radius:9px;background:#fff;color:var(--brand);font:inherit;font-weight:800;padding:7px 12px;cursor:pointer}
   #updateClose{border:0;background:transparent;color:#ffffffc9;font:inherit;font-size:15px;line-height:1;padding:6px 3px;cursor:pointer}
+
+  /* ================= هوية Loop: تيل غامق + ذهبي + كريمي ================= */
+  :root{
+    --bg:#F4EEE1; --card:#FFFCF4; --card-2:#F8F1E1;
+    --ink:#0B2A3C; --muted:#6E7C86;
+    --line:#E6DCC7; --line-strong:#D7CAB0;
+    --brand:#0B2A3C; --on-brand:#F7EEDC; --brand-soft:#EDE4CE;
+    --gold:#A87A22; --gold-soft:#F3E5C4;
+    --soft:#F0E8D6; --soft-ink:#3F5160;
+    --danger:#A32A20; --danger-soft:#F7E4DF; --danger-ink:#FFF6EC;
+    --sel:#F0E6CE; --online:#2E8B6E; --done:#98A3A9;
+    --r:14px; --r-lg:18px; --r-sm:11px;
+    --shadow:0 1px 2px rgba(11,42,60,.05), 0 8px 22px rgba(11,42,60,.06);
+    --font:"Poppins","Cairo",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;
+  }
+  html[data-theme="dark"]{
+    --bg:#071A25; --card:#0E2733; --card-2:#122E3C;
+    --ink:#F5E9D2; --muted:#9DB0BB;
+    --line:#1E3A49; --line-strong:#2A4A5C;
+    --brand:#E8C36A; --on-brand:#0B2A3C; --brand-soft:#16323F;
+    --gold:#E8C36A; --gold-soft:#1B3542;
+    --soft:#16323F; --soft-ink:#CBD8E2;
+    --danger:#C4564A; --danger-soft:#3A1F1B; --danger-ink:#FFF6EC;
+    --sel:#16323F; --online:#4FD1A5; --done:#7C8B95;
+    --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.22);
+  }
+  body{font-family:var(--font);font-weight:500;background:var(--bg);color:var(--ink);font-size:15.5px}
+  h1,h2,h3,.person b,.chat-row .nm,.gate h2,.picker-head h2,.picker-head h3{font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+  .card h2{font-size:12.5px;font-weight:600;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+  /* أزرار */
+  button{font-family:var(--font)}
+  #addBtn{background:var(--brand);color:var(--on-brand);border-radius:var(--r);font-weight:600;min-height:46px;letter-spacing:.2px}
+  .add input,.gate input,#taskSearch,#chatInput,#lectureSearch,#taskDialog input,#taskDialog select,#subForm input,#settingsDialog input,#askDialog input,#nameIn,#chatLock input,#lockSetup input,#lockOffAsk input{background:var(--card-2);border:1.5px solid var(--line-strong);border-radius:var(--r-sm);color:var(--ink);font-family:var(--font)}
+  .add input:focus,.gate input:focus,#chatLock input:focus,#lockSetup input:focus,#lockOffAsk input:focus{border-color:var(--brand);background:var(--card)}
+  .add button,.gate button,#chatSend,#chatLock button,#lockSetup button,#lockOffAsk button{background:var(--brand);color:var(--on-brand);border-radius:var(--r-sm);font-weight:600}
+  .gate button{min-height:48px;border-radius:var(--r)}
+  .gate .gbtn{background:var(--card-2);color:var(--ink);border:1.5px solid var(--line-strong);border-radius:var(--r);font-weight:600}
+  .gate .gate-out,.gate .gate-link{color:var(--muted)}
+  #selBtn,#sortBtn{background:var(--brand-soft);color:var(--brand);border:1px solid var(--line);border-radius:var(--r-sm);font-weight:600}
+  #selBtn.on,#sortBtn.on{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+  .chips button{background:var(--card-2);border:1px solid var(--line-strong);color:var(--muted);border-radius:999px;font-weight:600}
+  .chips button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  /* صفوف المهام */
+  ul.tasks li{border-bottom:1px solid var(--line)}
+  .box{border:2px solid var(--line-strong);background:var(--card);border-radius:9px;color:#0B2A3C}
+  .box.on{background:var(--gold);border-color:var(--gold);color:#0B2A3C}
+  html[data-theme="dark"] .box{background:var(--card-2)}
+  html[data-theme="dark"] .box.on{background:var(--gold);border-color:var(--gold);color:#0B2A3C}
+  .acts button{color:var(--muted);display:grid;place-items:center;width:30px;height:30px;border-radius:9px;padding:0}
+  .acts button:hover{background:var(--soft)}
+  .acts button svg{width:17px;height:17px;display:block}
+  .acts button[data-act="del"]:hover{background:var(--danger-soft);color:var(--danger)}
+  .t-title{font-weight:600}
+  li.done .t-title{font-weight:500}
+  .t-meta{color:var(--muted);font-weight:500}
+  .t-badges span{background:var(--soft);color:var(--soft-ink);border-radius:8px;font-weight:600}
+  .t-badges .due.late{background:var(--danger-soft);color:var(--danger)}
+  .t-badges .pri1{background:var(--danger-soft);color:var(--danger)}
+  .t-badges .pri2{background:var(--gold-soft);color:var(--gold)}
+  .t-badges .pri3{background:var(--brand-soft);color:var(--brand)}
+  .t-badges .rep{background:var(--brand-soft);color:var(--brand)}
+  .t-badges .sub{background:var(--soft);color:var(--soft-ink)}
+  li.sel{background:var(--sel);border-radius:12px}
+  .sacts button{background:#3F5160;color:#F7EEDC}
+  .sacts button[data-sact="done"]{background:#E8C36A;color:#0B2A3C}
+  .sacts button[data-sact="del"]{background:#A32A20;color:#FFF6EC}
+  .sacts button svg{width:22px;height:22px;display:block}
+  /* شريط التحديد */
+  .bulk{background:var(--brand);color:var(--on-brand);border-radius:var(--r)}
+  .bulk button{background:#ffffff26;color:var(--on-brand);font-weight:600}
+  .bulk button.danger{background:var(--danger);color:var(--danger-ink)}
+  /* التقدم */
+  .bar{background:var(--soft);height:9px}
+  .bar i{background:linear-gradient(90deg,var(--gold),#E8C36A)}
+  .person .num{color:var(--gold)}
+  .prog{border-bottom:1px solid var(--line)}
+  ul.plain li{color:var(--soft-ink)}
+  .stat-line{color:var(--soft-ink)}
+  /* الهيدر */
+  #chatBtn,#setBtn,#profBtn,#soundBtn{background:var(--brand-soft);color:var(--brand);border:1px solid var(--line)}
+  #chatBadge,.chat-row .unread{background:var(--danger);color:var(--danger-ink);font-weight:700}
+  h1.brand span{font-family:"Poppins",sans-serif;font-weight:600;color:var(--ink)}
+  /* الشات */
+  .chat-bubble{background:var(--card-2);border-radius:16px;border-end-start-radius:6px;font-weight:500}
+  #chatMessages li.mine .chat-bubble{background:var(--brand-soft);border-end-start-radius:16px;border-end-end-radius:6px;color:var(--ink)}
+  html[data-theme="dark"] .chat-bubble{background:var(--card-2)}
+  html[data-theme="dark"] #chatMessages li.mine .chat-bubble{background:var(--brand-soft)}
+  .chat-bubble.deleted{background:var(--soft);color:var(--muted)}
+  .chat-actions button{background:var(--soft);color:var(--soft-ink);border-radius:9px;font-weight:600}
+  .chat-actions button.danger{background:var(--danger-soft);color:var(--danger)}
+  html[data-theme="dark"] .chat-actions button{background:var(--soft);color:var(--soft-ink)}
+  .chat-quote{background:var(--card);border-inline-start:3px solid var(--gold);color:var(--soft-ink);border-radius:10px}
+  .chat-quote b{color:var(--gold)}
+  .react-chip{background:var(--soft);color:var(--soft-ink);font-weight:600}
+  .react-chip.mine{background:var(--brand-soft);color:var(--brand)}
+  .react-btn{background:var(--soft);border-radius:999px}
+  .react-btn.on{background:var(--brand-soft);box-shadow:0 0 0 1.5px var(--gold) inset}
+  .reply-bar{background:var(--brand-soft);color:var(--brand);border-radius:11px}
+  .reply-bar button{color:var(--brand)}
+  .new-chat,.share{background:var(--card-2);border:1.5px dashed var(--line-strong);color:var(--brand);border-radius:var(--r);font-weight:600}
+  html[data-theme="dark"] .new-chat,html[data-theme="dark"] .share{background:var(--card-2);border-color:var(--line-strong)}
+  .chat-row:active{background:var(--soft)}
+  .chat-row .avatar{background:var(--brand-soft);color:var(--brand);font-weight:700}
+  .dot{background:var(--line-strong)}
+  .dot.on{background:var(--online);box-shadow:0 0 0 3px color-mix(in srgb, var(--online) 18%, transparent)}
+  .chat-row .nm .dot{background:var(--online)}
+  #chatForm{border-radius:var(--r-sm)}
+  #chatMic{background:var(--brand-soft);color:var(--brand);border:1px solid var(--line)}
+  #chatMic.rec{background:var(--danger-soft);color:var(--danger)}
+  .rec-bar{background:var(--danger-soft);color:var(--danger);border-radius:var(--r-sm)}
+  .rec-bar .rec-dot{background:var(--danger)}
+  .rec-bar button.go{background:var(--brand);color:var(--on-brand)}
+  .rec-bar button.stop{background:var(--card);color:var(--danger)}
+  .voice .play{background:var(--brand);color:var(--on-brand)}
+  .voice .vbar{background:var(--soft)}
+  .voice .vbar i{background:var(--gold)}
+  /* الإعدادات */
+  .set-row{border-bottom:1px solid var(--line)}
+  .set-label b{font-weight:600}
+  .switch .slider{background:var(--line-strong)}
+  .switch input:checked + .slider{background:var(--brand)}
+  .switch .slider::before{background:var(--card)}
+  #settingsDialog .set-actions button{background:var(--brand);color:var(--on-brand);border-radius:var(--r-sm);font-weight:600}
+  #settingsDialog .set-file{background:var(--soft);color:var(--soft-ink);border-radius:var(--r-sm);font-weight:600}
+  html[data-theme="dark"] .set-file{background:var(--soft);color:var(--soft-ink)}
+  #settingsDialog .lock-err,#chatLock .lock-err,.lock-err,.status.err{color:var(--danger)}
+  /* الحوارات */
+  #taskDialog,#subDialog,#lecturePicker,#chatDialog,#settingsDialog,#askDialog{background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 40px rgba(11,42,60,.28)}
+  @media(min-width:601px){#taskDialog,#subDialog,#lecturePicker,#chatDialog,#settingsDialog,#askDialog{border-radius:20px}}
+  #taskDialog::backdrop,#subDialog::backdrop,#lecturePicker::backdrop,#chatDialog::backdrop,#settingsDialog::backdrop,#askDialog::backdrop{background:rgba(7,26,37,.55)}
+  #taskDialog label{color:var(--soft-ink);font-weight:600}
+  #taskDialog .dlg-actions button,#askDialog .dlg-actions button{background:var(--brand);color:var(--on-brand);border-radius:var(--r-sm);font-weight:600}
+  #taskDialog .dlg-actions button.ghost,#askDialog .dlg-actions button.ghost{background:var(--soft);color:var(--soft-ink)}
+  #askDialog .dlg-actions button.danger{background:var(--danger);color:var(--danger-ink)}
+  #pickerClose,#chatClose,#chatSetBtn,#subClose,#taskDlgClose,#chatBack{background:var(--soft);color:var(--soft-ink);border-radius:50%}
+  #pickAdd{background:var(--brand);color:var(--on-brand)}
+  .pick-bar button{background:var(--brand-soft);color:var(--brand);border-radius:var(--r-sm);font-weight:600}
+  .pick-box{border:2px solid var(--line-strong);background:var(--card)}
+  .pick-box.on{background:var(--gold);border-color:var(--gold);color:#0B2A3C}
+  .lecture-controls button{background:var(--brand-soft);color:var(--brand);border-radius:9px;font-weight:600}
+  .lecture-controls button:disabled{background:var(--soft);color:var(--muted)}
+  #lectureList li{border-bottom:1px solid var(--line)}
+  #studyTimer{background:var(--brand);color:var(--on-brand);border-radius:16px 16px 0 0}
+  #studyTimer button{background:#ffffff26;color:var(--on-brand)}
+  .status,.tip,.empty,.chat-empty,.chat-note,.picker-foot{color:var(--muted)}
+  .who{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  #profBtn{font-weight:700}
+  .set-label small,.lock-sub,.lock-note{color:var(--muted)}
+  .mini .mk,.plain .mk{opacity:.9}
+
 </style>
 </head>
 <body>
@@ -752,7 +903,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-02T17:17";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-02T17:18";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -1250,11 +1401,24 @@
     setTimeout(function(){ try { inp.focus(); } catch(e){} }, 150);
   }
 
+  function ico(n){
+    var P = {
+      timer: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
+      due: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+      sub: '<path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01"/>',
+      del: '<path d="M4.5 7h15M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M6.5 7l.9 12.1a1.4 1.4 0 0 0 1.4 1.3h6.4a1.4 1.4 0 0 0 1.4-1.3L17.5 7"/>',
+      edit: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/>',
+      check: '<path d="M4.5 12.5l4.8 4.8L19.5 6.8"/>',
+      undo: '<path d="M9 13.5L4.5 9 9 4.5"/><path d="M4.5 9h9.2a5.8 5.8 0 0 1 0 11.6h-3"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+  }
+
   function swipeBtns(t){
     var done = !!t.done;
-    return '<button type="button" data-sact="edit" aria-label="تعديل المهمة" title="تعديل"><span class="ic">✎</span></button>' +
-      '<button type="button" data-sact="done" aria-label="' + (done ? "ترجيع المهمة" : "إنجاز المهمة") + '" title="' + (done ? "ترجيع" : "إنجاز") + '"><span class="ic">' + (done ? "↩" : "✓") + '</span></button>' +
-      '<button type="button" data-sact="del" aria-label="حذف المهمة" title="حذف"><span class="ic">🗑</span></button>';
+    return '<button type="button" data-sact="edit" aria-label="تعديل المهمة" title="تعديل">' + ico("edit") + '</button>' +
+      '<button type="button" data-sact="done" aria-label="' + (done ? "ترجيع المهمة" : "إنجاز المهمة") + '" title="' + (done ? "ترجيع" : "إنجاز") + '">' + ico(done ? "undo" : "check") + '</button>' +
+      '<button type="button" data-sact="del" aria-label="حذف المهمة" title="حذف">' + ico("del") + '</button>';
   }
 
   function render(){
@@ -1311,7 +1475,7 @@
           '<div class="rowmain">' +
             '<div class="box ' + (on ? "on" : "") + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + (selMode ? (sel ? "محدد" : "مش محدد") : (t.done ? "تم" : "لسه")) + '" data-act="toggle">' + (on ? "✓" : "") + '</div>' +
             '<div class="t" data-act="' + (selMode ? "sel" : "edit") + '"><span class="t-title">' + esc(t.title) + '</span>' + taskMetaHtml(t) + taskDueHtml(t) + taskPriHtml(t) + doneByHtml(t) + '</div>' +
-            '<div class="acts">' + (selMode ? "" : '<button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">⏱</button><button data-act="due" title="وقت المهمة" aria-label="وقت المهمة">🕒</button><button data-act="sub" title="بنود المهمة" aria-label="بنود المهمة">≡</button><button data-act="del" title="حذف">✕</button>') + '</div>' +
+            '<div class="acts">' + (selMode ? "" : '<button data-act="timer" title="مؤقت مذاكرة ٢٥/٥" aria-label="مؤقت مذاكرة">' + ico("timer") + '</button><button data-act="due" title="وقت المهمة" aria-label="وقت المهمة">' + ico("due") + '</button><button data-act="sub" title="بنود المهمة" aria-label="بنود المهمة">' + ico("sub") + '</button><button data-act="del" title="حذف" aria-label="حذف">' + ico("del") + '</button>') + '</div>' +
           '</div>' +
         '</li>';
       });
