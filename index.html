@@ -5348,7 +5348,7 @@ try { playIntro(); } catch(e){}
     try { return !!(u && u.providerData && u.providerData.some(function(p){ return p.providerId === "google.com"; })); } catch(e){ return false; }
   }
   openBtn.addEventListener("click", function(){
-    var u = (typeof fbAuth !== "undefined" && fbAuth) ? fbAuth.currentUser : null;
+    var u = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
     [curEl, newEl, new2El].forEach(function(el){ if (el) el.value = ""; });
     if (!u){ err("لازم تكون داخل الأول."); }
     else if (isGoogleUser(u)){ err("الأكونت ده بيدخل بجوجل — مفيش باسورد تغيّره من هنا."); }
@@ -5358,7 +5358,7 @@ try { playIntro(); } catch(e){}
   });
   document.getElementById("pwClose").addEventListener("click", function(){ dlg.close(); });
   function submit(){
-    var u = fbAuth.currentUser;
+    var u = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
     if (!u){ err("لازم تكون داخل الأول."); return; }
     if (isGoogleUser(u)){ err("الأكونت ده بيدخل بجوجل — مفيش باسورد تغيّره من هنا."); return; }
     var c = (curEl.value || ""), n = (newEl.value || ""), n2 = (new2El.value || "");
