@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "1.9",
-  "apk": "todo-app.apk",
-  "notes": "اسم وأيقونة Loop + إنترو أول فتح + إصلاح الحذف والسحب."
+ "version": "1.10",
+ "versionCode": 20,
+ "url": "https://drhishamscience.github.io/todo/todo-app.apk",
+ "notes": "أيقونة إشعار مونوكروم + إخفاء نص الإشعار وقت القفل + إذن المايك للرسايل الصوتية"
 }
