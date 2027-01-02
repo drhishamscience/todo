@@ -755,7 +755,7 @@
 <div id="app"></div>
 
 <dialog id="taskDialog" aria-labelledby="taskDlgHead">
-  <div class="picker-head"><h2 id="taskDlgHead">وقت المهمة</h2><button id="taskDlgClose" type="button" aria-label="اقفل"></button></div>
+  <div class="picker-head"><h2 id="taskDlgHead">وقت المهمة</h2><button id="taskDlgClose" type="button" aria-label="اقفل"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="dlg-title" id="taskDlgTitle"></p>
   <label>التاريخ (اختياري)<input id="taskDueDate" type="date" dir="ltr" lang="en-GB"></label>
   <div class="time-row">
@@ -773,7 +773,7 @@
 </dialog>
 
 <dialog id="subDialog" aria-labelledby="subHead">
-  <div class="picker-head"><h2 id="subHead">بنود المهمة</h2><button id="subClose" type="button" aria-label="اقفل"></button></div>
+  <div class="picker-head"><h2 id="subHead">بنود المهمة</h2><button id="subClose" type="button" aria-label="اقفل"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="dlg-title" id="subTitle"></p>
   <ul id="subList" aria-label="بنود المهمة"></ul>
   <form id="subForm"><input id="subInput" placeholder="بند جديد" maxlength="120" autocomplete="off"><button type="submit">إضافة</button></form>
@@ -810,7 +810,7 @@
   <p id="lectureImportStatus" role="status"></p>
 </dialog>
 <dialog id="chatDialog" aria-labelledby="chatTitle">
-  <div class="picker-head"><button id="chatBack" type="button" aria-label="رجوع للقايمة" title="رجوع" hidden></button><h2 id="chatTitle">الرسايل</h2><button id="chatSetBtn" type="button" aria-label="إعدادات الشات" title="إعدادات الشات"></button><button id="chatClose" aria-label="اقفل الرسايل"></button></div>
+  <div class="picker-head"><button id="chatBack" type="button" aria-label="رجوع للقايمة" title="رجوع" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><h2 id="chatTitle">الرسايل</h2><button id="chatSetBtn" type="button" aria-label="إعدادات الشات" title="إعدادات الشات"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.6 12H2.2M21.8 12h-2.4M6.6 6.6L4.9 4.9M19.1 19.1l-1.7-1.7M17.4 6.6l1.7-1.7M4.9 19.1l1.7-1.7"/></svg></button><button id="chatClose" aria-label="اقفل الرسايل"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="chatList" aria-label="قايمة الشاتات" hidden></div>
   <div id="chatLock" class="lock" hidden>
     <div id="lockEnter">
@@ -877,7 +877,7 @@
   </div>
 </dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
-  <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات">✕</button></div>
+  <div class="picker-head"><h2 id="settingsTitle">الإعدادات</h2><button id="settingsClose" aria-label="اقفل الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="set-row">
     <div class="set-label">
       <b>الأكونت</b>
@@ -3118,7 +3118,7 @@
       var un = dmUnread(row.id, row.msgs);
       var nm = String(row.person.name || "");
       return '<div class="chat-row" data-peer="' + esc(row.id) + '" role="button" tabindex="0">' +
-        '<div class="avatar">' + (photoOf(row.id) ? '<img src="' + esc(photoOf(row.id)) + '" alt="">' : esc(nm.slice(0, 1))) + '</div>' +
+        '<div class="avatar">' + (photoOf(row.id) ? '<img src="' + esc(photoOf(row.id)) + '" alt="">' : esc((nm || row.person.username || "؟").trim().slice(0, 1) || "؟")) + '</div>' +
         '<div class="info"><div class="nm">' + esc(nm) + (isOnline(row.id) ? '<span class="dot"></span>' : '') + '<span class="st">' + esc(presenceStatus(row.id)) + '</span></div>' +
         '<div class="last">' + esc(preview.slice(0, 70)) + '</div></div>' +
         (un ? '<div class="unread">' + (un > 99 ? "99+" : un) + '</div>' : '') +
