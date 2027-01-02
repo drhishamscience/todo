@@ -709,6 +709,8 @@
   #pwDialog .set-actions{margin-top:4px}
   #pwDialog .set-actions button{width:100%;background:var(--brand);color:var(--on-brand);border:0;border-radius:var(--r-sm);padding:12px;font-weight:700;font-family:var(--font)}
 
+  #pwDialog .lock-err.ok{color:var(--online,#2E8B6E)}
+
 </style>
 </head>
 <body>
@@ -5372,7 +5374,14 @@ try { playIntro(); } catch(e){}
     u.reauthenticateWithCredential(cred).then(function(){
       return u.updatePassword(n);
     }).then(function(){
-      done(); dlg.close();
+      done();
+      if (errEl){ errEl.textContent = "الباسورد اتغيّر ✓"; errEl.classList.add("ok"); }
+      saveBtn.disabled = true;
+      setTimeout(function(){
+        if (errEl){ errEl.textContent = ""; errEl.classList.remove("ok"); }
+        saveBtn.disabled = false;
+        dlg.close();
+      }, 1100);
       try { toast("الباسورد اتغيّر ✓"); } catch(e){}
     }).catch(function(e){
       done();
