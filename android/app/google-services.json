@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "428610476014",
+    "project_id": "hisham-todo-70902",
+    "storage_bucket": "hisham-todo-70902.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:428610476014:android:1cad75f4377f3c4ac260ff",
+        "android_client_info": { "package_name": "com.drhishamscience.todo" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "AIzaSyARSKCiyzATkp_trKGyhrL3U0hyCAw0xe0" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
