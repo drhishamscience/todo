@@ -662,6 +662,34 @@
   html[data-theme="dark"] .chat-row:active{background:var(--soft)}
   html[data-theme="dark"] .chat-bubble.deleted{background:var(--soft);color:var(--muted)}
 
+  /* ===== تلميع التفاعل: حركة خفيفة بنفس الهوية ===== */
+  button,.box,.sbox,.pick-box,.chat-row,ul.tasks li,.set-row{-webkit-tap-highlight-color:transparent}
+  #addBtn,#shareBtn,.chips button,.sacts button,.acts button,#chatSend,#chatMic,dialog button,.gate button,.link-form button{transition:transform .12s ease,background-color .18s ease,box-shadow .18s ease,opacity .18s ease,color .18s ease}
+  #addBtn:active,#shareBtn:active,.chips button:active,.sacts button:active,.acts button:active,#chatSend:active,#chatMic:active,dialog button:active,.gate button:active,.link-form button:active{transform:scale(.95)}
+  .box,.sbox,.pick-box{transition:transform .14s cubic-bezier(.34,1.56,.64,1),background-color .18s ease,border-color .18s ease,color .18s ease}
+  .box:active,.sbox:active,.pick-box:active{transform:scale(.88)}
+  .box.on,.sbox.on{animation:popIn .24s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes popIn{0%{transform:scale(.78)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+  ul.tasks li{transition:background-color .18s ease,border-color .18s ease}
+  ul.tasks li:active:not(.dragging){background:var(--soft)}
+  .t-title{transition:color .2s ease}
+  .bar{overflow:hidden}
+  .bar>*, .bar i{transition:width .5s cubic-bezier(.22,1,.36,1)}
+  #chatMessages li:last-child{animation:bubbleIn .22s cubic-bezier(.22,1,.36,1)}
+  @keyframes bubbleIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+  .chat-bubble{box-shadow:0 1px 2px rgba(11,42,60,.07)}
+  #chatSend{border-radius:999px}
+  #chatMic{border-radius:999px}
+  .chat-online .dot{animation:pulseDot 2.2s ease-in-out infinite}
+  @keyframes pulseDot{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--online) 45%,transparent)}70%{box-shadow:0 0 0 7px transparent}}
+  dialog[open]{animation:dlgIn .22s cubic-bezier(.22,1,.36,1)}
+  @keyframes dlgIn{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+  #toast.on{animation:toastIn .24s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes toastIn{from{transform:translate(-50%,16px)}to{transform:translate(-50%,0)}}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
+
 </style>
 </head>
 <body>
