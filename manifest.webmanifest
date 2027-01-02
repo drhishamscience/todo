@@ -1,7 +1,7 @@
 {
-  "name": "قائمة المهام",
-  "short_name": "المهام",
-  "description": "قايمة مهام المذاكرة والمحاضرات",
+  "name": "Loop",
+  "short_name": "Loop",
+  "description": "Loop — قايمة مهامك ورسايلك",
   "start_url": "/todo/",
   "scope": "/todo/",
   "id": "/todo/",
@@ -9,8 +9,8 @@
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "ar",
-  "theme_color": "#0f766e",
-  "background_color": "#f2f5f7",
+  "theme_color": "#0B2A3C",
+  "background_color": "#0B2A3C",
   "icons": [
     {
       "src": "icon-192.png",

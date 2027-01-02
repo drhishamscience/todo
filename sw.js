@@ -1,10 +1,12 @@
 /* قايمة المهام — service worker
    بيخزن هيكل الصفحة (index.html + الأيقونات) عشان تفتح من غير نت.
    بيانات المهام والرسايل بتيجي من الشبكة دايمًا — مش بتتخزن هنا. */
-const CACHE = 'todo-shell-v4';
+const CACHE = 'loop-shell-v5';
 const SHELL = [
   './',
   './index.html',
+  './favicon-32.png',
+  './favicon-48.png',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

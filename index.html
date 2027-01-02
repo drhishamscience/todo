@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0B2A3C">
+<meta name="description" content="Loop — قايمة مهامك">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="المهام">
-<meta name="application-name" content="المهام">
-<title>قايمة المهام</title>
+<meta name="apple-mobile-web-app-title" content="Loop">
+<meta name="application-name" content="Loop">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<title>Loop</title>
 <style>
   :root{
     --bg:#f2f5f7; --card:#ffffff; --ink:#12202b; --muted:#6b7c8c;
@@ -59,6 +65,25 @@
   }
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 14px}
   h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.2px}
+  h1.brand{display:flex;align-items:center;gap:8px}
+  h1.brand .brand-mark{width:26px;height:26px;border-radius:50%;display:block;flex:none}
+  h1.brand span{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:600;font-size:21px;letter-spacing:.3px}
+  /* شاشة الدخول */
+  .gate-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 16px}
+  .gate-brand img{width:72px;height:72px;border-radius:50%;display:block}
+  .gate-brand span{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:600;font-size:22px;color:var(--ink);letter-spacing:.4px}
+  /* إنترو أول فتح */
+  #intro{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#0B2A3C;transition:opacity .3s ease}
+  #intro[hidden]{display:none}
+  #intro.out{opacity:0}
+  #intro .intro-wrap{display:flex;align-items:center;gap:14px;padding:0 18px}
+  #intro .intro-mark{width:96px;height:96px;display:block;flex:none}
+  #intro .intro-word{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:600;font-size:38px;color:#F5E9D2;letter-spacing:.6px;opacity:0;transform:translateY(6px);animation:introWord .45s ease .55s forwards}
+  #intro .intro-ring{stroke-dasharray:1456;stroke-dashoffset:1456;animation:introDraw .7s ease-out forwards}
+  #intro .intro-check{stroke-dasharray:503;stroke-dashoffset:503;animation:introDraw .5s ease-out .45s forwards}
+  @keyframes introDraw{to{stroke-dashoffset:0}}
+  @keyframes introWord{to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){#intro{display:none !important}}
   .who{
     display:flex;align-items:center;gap:6px;background:var(--brand-soft);color:var(--brand);
     border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer
@@ -446,8 +471,18 @@
 </head>
 <body>
 
+<div id="intro" hidden aria-hidden="true">
+  <div class="intro-wrap">
+    <svg class="intro-mark" viewBox="0 0 1024 1024" aria-hidden="true">
+      <path class="intro-ring" d="M 811.3 491.1 A 300 300 0 1 1 532.9 212.7" fill="none" stroke="#E8C36A" stroke-width="72" stroke-linecap="round"/>
+      <path class="intro-check" d="M388 528 L486 618 L712 326" fill="none" stroke="#F5E9D2" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="intro-word">Loop</span>
+  </div>
+</div>
+
 <header>
-  <h1>قايمة المهام</h1>
+  <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26"><span>Loop</span></h1>
   <div class="header-actions">
     <button id="profBtn" type="button" aria-label="البروفايل" title="البروفايل" hidden></button>
     <button id="chatBtn" type="button" aria-label="الرسايل" title="الرسايل" hidden>
@@ -717,7 +752,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-02T15:23";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-02T17:14";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -2280,7 +2315,7 @@
     if (sh) sh.addEventListener("click", function(){
       var url = location.href;
       if (navigator.share){
-        navigator.share({ title: "قايمة المهام", url: url }).catch(function(){});
+        navigator.share({ title: "Loop", url: url }).catch(function(){});
       } else if (navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(url).then(function(){ setStatus("اتنسخ اللينك ✓"); }, function(){ setStatus(url); });
       } else {
@@ -3918,7 +3953,8 @@
       return;
     }
     var gSvg = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-    var html = '<div class="card gate">';
+    var html = '<div class="card gate">' +
+      '<div class="gate-brand"><img src="icon-192.png" alt="" width="72" height="72"><span>Loop</span></div>';
     if (authMode === "profile"){
       html += '<h2>كمّل أكونتك</h2>' +
         '<p>دخلت بجوجل ✓ — اختار يوزرنيم مرة واحدة بس، وعدّل اسمك لو عايز.</p>' +
@@ -4992,6 +5028,22 @@
 </script>
 <script>
 /* تسجيل الـservice worker — يخلي الصفحة تتثبت كتطبيق وتفتح أوفلاين */
+// ---------- إنترو أول فتح: الحلقة بترسم نفسها والاسم بيطلع (مرة واحدة في الصفحة) ----------
+function playIntro(){
+  var el = document.getElementById("intro");
+  if (!el || window.__introDone) return;
+  window.__introDone = true;
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  } catch(e){}
+  el.hidden = false;
+  setTimeout(function(){
+    el.classList.add("out");
+    setTimeout(function(){ el.hidden = true; el.classList.remove("out"); }, 320);
+  }, 1250);
+}
+try { playIntro(); } catch(e){}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
