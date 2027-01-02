@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
+  "versionCode": 17,
+  "versionName": "1.7",
   "apk": "todo-app.apk",
-  "notes": "رسايل صوتية في الشات: صلاحية الميكروفون."
+  "notes": "إشعارات الرسايل (FCM) + نفس كل حاجة زي ما هي."
 }

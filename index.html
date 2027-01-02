@@ -681,7 +681,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-01T23:05";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-02T12:45";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -3639,6 +3639,16 @@
   function pushLogout(){
     try { OneSignalDeferred.push(function(OneSignal){ OneSignal.logout(); }); } catch(e){}
   }
+  function saveFcmToken(uid){
+    var t = "";
+    try { if (window.AndroidApp && AndroidApp.token) t = AndroidApp.token() || ""; } catch(e){}
+    if (!t) t = window.__fcmToken || "";
+    if (!t || !uid) return;
+    if (window.__savedFcm === t) return;
+    window.__savedFcm = t;
+    fbDb.collection("users").doc(uid).set({ fcmToken: String(t), fcmAt: Date.now() }, { merge: true }).catch(function(){});
+  }
+  window.__onFcmToken = function(t){ try { saveFcmToken(myUid()); } catch(e){} };
   function pushNotify(toUid, fromName, text){
     try {
       if (!fbUser || !toUid) return;
@@ -4103,6 +4113,7 @@
       var uname = d.username || (u.email || "").split("@")[0];
       me = { id: u.uid, name: d.name || uname, username: uname };
       try { pushLogin(u.uid); } catch(e){}
+      try { saveFcmToken(u.uid); } catch(e){}
       try { localStorage.setItem(LS_ID, me.id); localStorage.setItem(LS_NAME, me.name); } catch(e){}
       loadBin().then(function(raw){
         state = adopt(raw);
