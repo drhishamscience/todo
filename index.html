@@ -704,6 +704,11 @@
   .gate .gate-link,.gate .gate-out{display:inline;width:auto;background:none;border:0;box-shadow:none;color:var(--brand);font:inherit;font-weight:700;padding:0;margin:0;min-height:0}
   .gate .gate-note{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.6}
 
+  #pwDialog .pw-hint{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+  #pwDialog input{margin-bottom:10px}
+  #pwDialog .set-actions{margin-top:4px}
+  #pwDialog .set-actions button{width:100%;background:var(--brand);color:var(--on-brand);border:0;border-radius:var(--r-sm);padding:12px;font-weight:700;font-family:var(--font)}
+
 </style>
 </head>
 <body>
@@ -900,6 +905,13 @@
     <button type="button" class="set-edit" id="photoPick">تغيير</button>
   </div>
   <input id="photoFile" type="file" accept="image/*" hidden>
+  <div class="set-row" id="pwRow">
+    <div class="set-label">
+      <b>الباسورد</b>
+      <small id="pwLine">غيّر باسورد الدخول بتاعك في أي وقت.</small>
+    </div>
+    <button type="button" class="set-edit" id="pwOpen">تغيير</button>
+  </div>
   <div class="set-row" id="googleRow" hidden>
     <div class="set-label">
       <b>ربط الأكونت بجوجل</b>
@@ -972,6 +984,16 @@
   </div>
   <p class="lock-err" id="setErr" role="alert"></p>
   <p class="lock-note">القفل على الجهاز ده بس، ومش بيشفّر الرسايل نفسها.</p>
+</dialog>
+
+<dialog id="pwDialog" aria-labelledby="pwTitle">
+  <div class="picker-head"><h2 id="pwTitle">تغيير الباسورد</h2><button id="pwClose" type="button" aria-label="اقفل">✕</button></div>
+  <p class="pw-hint">اكتب باسوردك الحالي، وبعدين الباسورد الجديد مرتين.</p>
+  <input id="pwCur" type="password" dir="ltr" autocomplete="current-password" placeholder="الباسورد الحالي" maxlength="64">
+  <input id="pwNew" type="password" dir="ltr" autocomplete="new-password" placeholder="الباسورد الجديد (٦ على الأقل)" maxlength="64">
+  <input id="pwNew2" type="password" dir="ltr" autocomplete="new-password" placeholder="تأكيد الباسورد الجديد" maxlength="64">
+  <p class="lock-err" id="pwErr" role="alert"></p>
+  <div class="set-actions"><button type="button" id="pwSave">حفظ الباسورد</button></div>
 </dialog>
 <div class="status" id="status"></div>
 
@@ -5312,6 +5334,62 @@ function playIntro(){
   }, 2100);
 }
 try { playIntro(); } catch(e){}
+
+
+/* ---- تغيير الباسورد من جوه التطبيق ---- */
+(function(){
+  var dlg = document.getElementById("pwDialog");
+  var openBtn = document.getElementById("pwOpen");
+  if (!dlg || !openBtn) return;
+  var curEl = document.getElementById("pwCur"), newEl = document.getElementById("pwNew"), new2El = document.getElementById("pwNew2");
+  var errEl = document.getElementById("pwErr"), saveBtn = document.getElementById("pwSave");
+  function err(m){ if (errEl) errEl.textContent = m || ""; }
+  function isGoogleUser(u){
+    try { return !!(u && u.providerData && u.providerData.some(function(p){ return p.providerId === "google.com"; })); } catch(e){ return false; }
+  }
+  openBtn.addEventListener("click", function(){
+    var u = (typeof fbAuth !== "undefined" && fbAuth) ? fbAuth.currentUser : null;
+    [curEl, newEl, new2El].forEach(function(el){ if (el) el.value = ""; });
+    if (!u){ err("لازم تكون داخل الأول."); }
+    else if (isGoogleUser(u)){ err("الأكونت ده بيدخل بجوجل — مفيش باسورد تغيّره من هنا."); }
+    else err("");
+    dlg.showModal();
+    if (u && !isGoogleUser(u)) setTimeout(function(){ try { curEl.focus(); } catch(e){} }, 80);
+  });
+  document.getElementById("pwClose").addEventListener("click", function(){ dlg.close(); });
+  function submit(){
+    var u = fbAuth.currentUser;
+    if (!u){ err("لازم تكون داخل الأول."); return; }
+    if (isGoogleUser(u)){ err("الأكونت ده بيدخل بجوجل — مفيش باسورد تغيّره من هنا."); return; }
+    var c = (curEl.value || ""), n = (newEl.value || ""), n2 = (new2El.value || "");
+    if (!c){ err("اكتب الباسورد الحالي."); return; }
+    if (n.length < 6){ err("الباسورد الجديد ٦ حروف على الأقل."); return; }
+    if (n !== n2){ err("الباسوردين الجداد مش زي بعض."); return; }
+    if (n === c){ err("الباسورد الجديد لازم يختلف عن الحالي."); return; }
+    err(""); saveBtn.disabled = true; saveBtn.textContent = "بيحفظ…";
+    var done = function(){ saveBtn.disabled = false; saveBtn.textContent = "حفظ الباسورد"; };
+    var cred = firebase.auth.EmailAuthProvider.credential(u.email, c);
+    u.reauthenticateWithCredential(cred).then(function(){
+      return u.updatePassword(n);
+    }).then(function(){
+      done(); dlg.close();
+      try { toast("الباسورد اتغيّر ✓"); } catch(e){}
+    }).catch(function(e){
+      done();
+      var code = (e && e.code) || "";
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential") err("الباسورد الحالي غلط.");
+      else if (code === "auth/weak-password") err("الباسورد الجديد ضعيف — ٦ حروف على الأقل.");
+      else if (code === "auth/too-many-requests") err("محاولات كتير — استنى شوية وجرب تاني.");
+      else if (code === "auth/requires-recent-login") err("سجّل خروج وادخل تاني، وبعدين جرّب.");
+      else if (code === "auth/network-request-failed") err("النت واقع — جرّب تاني.");
+      else err("مش قادر أغيّر الباسورد: " + code);
+    });
+  }
+  saveBtn.addEventListener("click", submit);
+  [curEl, newEl, new2El].forEach(function(el){
+    if (el) el.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); submit(); } });
+  });
+})();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
