@@ -4198,6 +4198,7 @@
     } catch(e){}
   }
   var EMAIL_DOMAIN = "hisham-todo.app";
+  var RESET_ENDPOINT = "https://loop-reset.hshamalbghdady902.workers.dev/reset";
   var authMode = "login";
   var fbAuth = null, fbDb = null, fbUser = null, fbUnsub = [], fbDebounce = null;
   try {
@@ -4248,7 +4249,15 @@
         '<p class="or">أو</p>' +
         '<button id="authGoogle" type="button" class="gbtn">' + gSvg + 'الدخول بجوجل</button>' +
         '<p class="gate-alt">معندكش أكونت؟ <button type="button" id="authSwitch" class="gate-link">اعمل أكونت</button></p>' +
-        '<p class="gate-note">نسيت الباسورد؟ كلّم هشام ومعاك كود الاسترجاع بتاعك.</p>' +
+        '<p class="gate-note"><button type="button" id="authForgot" class="gate-link">نسيت الباسورد؟</button></p>' +
+        '';
+    } else if (authMode === "forgot"){
+      html += '<h2>استرجاع الباسورد</h2>' +
+        '<p>اكتب يوزرنيمك وكود الاسترجاع اللي احتفظت بيه وقت التسجيل.</p>' +
+        '<input id="authU" type="text" dir="ltr" autocomplete="username" placeholder="username" maxlength="20">' +
+        '<input id="authR" type="text" dir="ltr" autocomplete="off" placeholder="كود الاسترجاع" maxlength="32">' +
+        '<button id="authGo" type="button">رجّعلي الدخول</button>' +
+        '<p class="gate-alt"><button type="button" id="authBack" class="gate-link">رجوع لتسجيل الدخول</button></p>' +
         '';
     } else {
       html += '<h2>أكونت جديد</h2>' +
@@ -4272,8 +4281,13 @@
     }
     var sw = document.getElementById("authSwitch");
     if (sw) sw.addEventListener("click", function(){ authMode = authMode === "login" ? "register" : "login"; renderGate(); });
+    var fg = document.getElementById("authForgot");
+    if (fg) fg.addEventListener("click", function(){ authMode = "forgot"; renderGate(); });
+    var bk = document.getElementById("authBack");
+    if (bk) bk.addEventListener("click", function(){ authMode = "login"; renderGate(); });
     if (go) go.addEventListener("click", function(){
       if (authMode === "profile") finishProfile();
+      else if (authMode === "forgot") doForgot();
       else if (authMode === "login") doLogin(); else doRegister();
     });
     var gb = document.getElementById("authGoogle");
@@ -4282,7 +4296,7 @@
     if (outBtn) outBtn.addEventListener("click", function(){ try { fbAuth.signOut(); } catch(e){} });
     ["authU", "authN", "authP", "authP2", "authR"].forEach(function(id){
       var el = document.getElementById(id);
-      if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "profile") finishProfile(); else if (authMode === "login") doLogin(); else doRegister(); } });
+      if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "profile") finishProfile(); else if (authMode === "forgot") doForgot(); else if (authMode === "login") doLogin(); else doRegister(); } });
     });
   }
 
@@ -4396,6 +4410,40 @@
       else if (c === "auth/too-many-requests") authErr("محاولات كتير — استنى شوية وجرب تاني");
       else authErr("مش قادر أدخل: " + c);
     });
+  }
+
+  function doForgot(){
+    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var c = (document.getElementById("authR").value || "").trim();
+    if (!validUname(u)){ authErr("اليوزر نيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
+    if (c.length < 4){ authErr("كود الاسترجاع ٤ خانات على الأقل"); return; }
+    authErr(""); setStatus("بنتأكد…");
+    fetch(RESET_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: u, code: c })
+    }).then(function(r){ return r.json().catch(function(){ return { error: "server" }; }); }).then(function(d){
+      if (!d || !d.ok || !d.password){
+        setStatus("");
+        var e = (d && d.error) || "server";
+        if (e === "no_account") authErr("مفيش أكونت باليوزرنيم ده");
+        else if (e === "bad_code") authErr("كود الاسترجاع غلط");
+        else if (e === "no_recovery") authErr("الأكونت ده مش متسجل عليه كود استرجاع — كلّم هشام");
+        else if (e === "google_account") authErr("الأكونت ده بيدخل بجوجل — اضغط «الدخول بجوجل»");
+        else if (e === "too_many") authErr("محاولات كتير — استنى شوية وجرب تاني");
+        else authErr("مش قادر أرجّع الأكونت دلوقتي — جرّب تاني");
+        return;
+      }
+      setStatus("بيدخل…");
+      return fbAuth.signInWithEmailAndPassword(unameToEmail(u), d.password).then(function(){
+        setStatus("");
+        setTimeout(function(){
+          try { toast("دخلت بباسورد مؤقت — غيّره دلوقتي"); } catch(err){}
+          var pb = document.getElementById("pwOpen");
+          if (pb) pb.click();
+        }, 600);
+      });
+    }).catch(function(){ setStatus(""); authErr("النت واقع — جرّب تاني"); });
   }
 
   function doRegister(){
