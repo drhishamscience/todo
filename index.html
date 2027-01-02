@@ -4198,6 +4198,13 @@
   function pushNotify(toUid, fromName, text){
     try {
       if (!fbUser || !toUid) return;
+      /* مفيش إشعار للمرسل نفسه */
+      if (String(toUid) === String(myUid())) return;
+      var myTok = "";
+      try { if (window.AndroidApp && AndroidApp.token) myTok = AndroidApp.token() || ""; } catch(e){}
+      if (!myTok) myTok = window.__fcmToken || "";
+      var toTok = String(((state.people || {})[toUid] || {}).fcmToken || "");
+      if (myTok && toTok && myTok === toTok) return;   /* نفس الجهاز/التوكن */
       fbUser.getIdToken().then(function(idt){
         return fetch(PUSH_ENDPOINT, {
           method: "POST",
