@@ -3649,7 +3649,7 @@
     var cur = String(my.username || "");
     askPrompt("اليوزرنيم الجديد (حروف إنجليزي وأرقام، ٣–٢٠):", cur).then(function(v){
     if (v === null) return;
-    var u = String(v).trim().toLowerCase().replace(/^@/, "");
+    var u = cleanUname(v);
     if (err) err.textContent = "";
     if (!validUname(u)){ if (err) err.textContent = "اليوزرنيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"; return; }
     if (u === cur) return;
@@ -4229,6 +4229,15 @@
   function myUid(){ return fbUser ? fbUser.uid : ""; }
   function unameToEmail(u){ return String(u || "").trim().toLowerCase() + "@" + EMAIL_DOMAIN; }
   function validUname(u){ return /^[a-z0-9_.]{3,20}$/.test(String(u || "")); }
+  /* يوزرنيم نضيف: يشيل @ في الأول والمسافات ويصغّر الحروف */
+  function cleanUname(v){ return String(v == null ? "" : v).trim().replace(/^@+/, "").trim().toLowerCase(); }
+  /* ينضّف خانة اليوزرنيم ويوري القيمة النضيفة جوه الخانة */
+  function tidyUnameField(el){
+    if (!el) return "";
+    var c = cleanUname(el.value);
+    if (c !== el.value){ el.value = c; try { el.setSelectionRange(c.length, c.length); } catch(e){} }
+    return c;
+  }
   function sha256hex(s){
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s))).then(function(buf){
       return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
@@ -4311,6 +4320,11 @@
     if (gb) gb.addEventListener("click", doGoogle);
     var outBtn = document.getElementById("authOut");
     if (outBtn) outBtn.addEventListener("click", function(){ try { fbAuth.signOut(); } catch(e){} });
+    var auEl = document.getElementById("authU");
+    if (auEl) auEl.addEventListener("input", function(){
+      var c = cleanUname(auEl.value);
+      if (c !== auEl.value){ auEl.value = c; try { auEl.setSelectionRange(c.length, c.length); } catch(e){} }
+    });
     ["authU", "authN", "authP", "authP2", "authR"].forEach(function(id){
       var el = document.getElementById(id);
       if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (authMode === "profile") finishProfile(); else if (authMode === "forgot") doForgot(); else if (authMode === "login") doLogin(); else doRegister(); } });
@@ -4377,7 +4391,7 @@
     if (!pendingGoogle || !fbUser) return;
     var uEl = document.getElementById("authU");
     var nEl = document.getElementById("authN");
-    var u = String((uEl && uEl.value) || "").trim().toLowerCase();
+    var u = tidyUnameField(uEl);
     var dn = String((nEl && nEl.value) || "").trim().slice(0, 24) || pendingGoogle.name || u;
     if (!validUname(u)){ authErr("اليوزرنيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
     authErr("");
@@ -4405,7 +4419,7 @@
     });
   }
   function doLogin(){
-    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var u = tidyUnameField(document.getElementById("authU"));
     var p = document.getElementById("authP").value || "";
     if (!validUname(u)){ authErr("اليوزر نيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
     if (p.length < 6){ authErr("الباسورد ٦ حروف على الأقل"); return; }
@@ -4430,7 +4444,7 @@
   }
 
   function doForgot(){
-    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var u = tidyUnameField(document.getElementById("authU"));
     var c = (document.getElementById("authR").value || "").trim();
     if (!validUname(u)){ authErr("اليوزر نيم ٣–٢٠ حرف إنجليزي/أرقام/نقطة"); return; }
     if (c.length < 4){ authErr("كود الاسترجاع ٤ خانات على الأقل"); return; }
@@ -4464,7 +4478,7 @@
   }
 
   function doRegister(){
-    var u = (document.getElementById("authU").value || "").trim().toLowerCase();
+    var u = tidyUnameField(document.getElementById("authU"));
     var p = document.getElementById("authP").value || "";
     var p2 = document.getElementById("authP2").value || "";
     var r = (document.getElementById("authR").value || "").trim();
@@ -5072,7 +5086,7 @@
   function requestLink(username){
     var my = mine();
     if (!my || linkBusy) return;
-    var u = String(username || "").trim().toLowerCase().replace(/^@/, "");
+    var u = cleanUname(username);
     if (!validUname(u)){ linkErr("يوزرنيم مش صحيح"); return; }
     if (u === (my.username || "")){ linkErr("ده اليوزرنيم بتاعك"); return; }
     linkBusy = true;
@@ -5244,6 +5258,10 @@
       requestLink(el ? el.value : "");
     });
     var inp = document.getElementById("linkUser");
+    if (inp) inp.addEventListener("input", function(){
+      var c = cleanUname(inp.value);
+      if (c !== inp.value){ inp.value = c; try { inp.setSelectionRange(c.length, c.length); } catch(e){} }
+    });
     if (inp) inp.addEventListener("keydown", function(e){
       if (e.key !== "Enter") return;
       e.preventDefault();
