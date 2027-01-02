@@ -681,7 +681,7 @@
   // إشعارات فورية: خدمة الإرسال (Apps Script) والسر المشترك
   var PUSH_URL = "https://script.google.com/macros/s/AKfycbyMRPtXmq8dmr9apFN3CZOJ7a8blUvQ-E8QnyKnyeBBPpMh6ZRi_mUuqHLwj0p1t7EPvA/exec";
   var PUSH_SECRET = "0bbcab7223b7af41ba3c791bb0febd96";
-  var BUILD = "2027-01-02T12:45";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
+  var BUILD = "2027-01-02T13:50";   // بيتقارن بـbuild.json عشان الصفحة تحدّث نفسها
   var LS_ID = "todo_pid_v1", LS_NAME = "todo_pname_v1";
   var LS_MUTE = "todo_sound_muted_v1", LS_CHAT = "todo_chat_cache_v1", LS_DEL = "todo_deleted_tasks_v1:";
   var POLL_VISIBLE_MS = 7000, POLL_HIDDEN_MS = 15000, POLL_SLOW_MS = 20000;
@@ -3646,7 +3646,7 @@
     if (!t || !uid) return;
     if (window.__savedFcm === t) return;
     window.__savedFcm = t;
-    fbDb.collection("users").doc(uid).set({ fcmToken: String(t), fcmAt: Date.now() }, { merge: true }).catch(function(){});
+    fbDb.collection("directory").doc(uid).set({ fcmToken: String(t), fcmAt: Date.now() }, { merge: true }).catch(function(){});
   }
   window.__onFcmToken = function(t){ try { saveFcmToken(myUid()); } catch(e){} };
   function pushNotify(toUid, fromName, text){
@@ -3656,7 +3656,7 @@
         return fetch(PUSH_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idt },
-          body: JSON.stringify({ to: String(toUid), from: String(fromName || ""), body: String(text || "").slice(0, 180) })
+          body: JSON.stringify({ to: String(toUid), from: String(fromName || ""), body: String(text || "").slice(0, 180), fcmToken: String((state.people[toUid] || {}).fcmToken || "") })
         });
       }).catch(function(){});
     } catch(e){}
@@ -3943,7 +3943,7 @@
       res[1].forEach(function(d){
         var v = d.data() || {};
         if (d.id === uid){ myPhoto = v.photo || myPhoto || ""; return; }
-        people[d.id] = { id: d.id, name: v.name || v.username || "", username: v.username || "", legacyId: v.legacyId || "", photo: v.photo || "", joined: 0, updated: 0, tasks: [] };
+        people[d.id] = { id: d.id, name: v.name || v.username || "", username: v.username || "", legacyId: v.legacyId || "", photo: v.photo || "", fcmToken: v.fcmToken || "", joined: 0, updated: 0, tasks: [] };
       });
       var presence = {};
       res[2].forEach(function(d){ presence[d.id] = d.data() || {}; });
@@ -4049,6 +4049,7 @@
         p.username = v.username || p.username || "";
         p.legacyId = v.legacyId || p.legacyId || "";
         p.photo = v.photo || p.photo || "";
+        p.fcmToken = v.fcmToken || p.fcmToken || "";
       });
       try { if (mergeSharedArchive()) save(); } catch(e){}
       try { hydrateLegacyPeers(); } catch(e){}
